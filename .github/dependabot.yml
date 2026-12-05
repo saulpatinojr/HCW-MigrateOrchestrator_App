@@ -25,3 +25,8 @@ updates:
   - package-ecosystem: terraform
     directory: /infrastructure/terraform/appliance-azure
     schedule: { interval: weekly }
+    # main.tf allows azurerm "~> 4.0"; Dependabot kept proposing 5.x, could not write it under that constraint and failed
+    # every week from 2026-11-08. Minor and patch releases still move; a move to 5.x is a deliberate change of its own.
+    ignore:
+      - dependency-name: "hashicorp/azurerm"
+        update-types: ["version-update:semver-major"]
