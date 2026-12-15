@@ -1,4 +1,4 @@
-# Learn move-support diff — 2026-12-07
+# Learn move-support diff — 2026-12-14
 
 Source: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-resource-manager/management/move-support-resources.md · matrix rows: 757 · rules checked: 35
 
