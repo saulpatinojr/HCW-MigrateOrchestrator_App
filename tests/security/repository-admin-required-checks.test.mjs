@@ -19,8 +19,8 @@ import { delimiter, join } from "node:path";
  *   EXPECTED_REQUIRED_CHECKS below. The second pin is deliberate friction: the live ruleset cannot be read from a
  *   test, so the list in the test is the record of what the ruleset is supposed to say.
  * - The payloads are the live policy, and the task reads before it writes. The payloads of `protect-main` and
- *   `protect-release-tags` equal EXPECTED_MAIN and EXPECTED_TAGS below (the live rulesets, read 2026-10-25), so an
- *   apply is a no-op today. Both tasks read the live ruleset, print what the update would remove, weaken, add or
+ *   `protect-release-tags` equal EXPECTED_MAIN and EXPECTED_TAGS below (the live rulesets, read 2026-10-25; Protect
+ *   main has asked for no approving review since 2026-11-23), so an apply is a no-op today. Both tasks read the live ruleset, print what the update would remove, weaken, add or
  *   change, and in apply mode refuse (exit non-zero, no write) to remove a rule, a required check, a bypass actor or
  *   a ref pattern, to lower an approval count, or to switch off a protection, unless the input `allow_weakening` is
  *   ticked. The behaviour tests run the real step body with a stand-in `gh` that answers from sample rulesets and
@@ -63,11 +63,11 @@ const EXPECTED_MAIN = {
     {
       type: "pull_request",
       parameters: {
-        required_approving_review_count: 1,
+        required_approving_review_count: 0,
         dismiss_stale_reviews_on_push: true,
         required_reviewers: [],
-        require_code_owner_review: true,
-        require_last_push_approval: true,
+        require_code_owner_review: false,
+        require_last_push_approval: false,
         required_review_thread_resolution: true,
         require_extra_approval_for_unattributed_changes: true,
         allowed_merge_methods: ["merge", "squash", "rebase"],
@@ -530,28 +530,10 @@ for (const [task, live] of [
 // [label, text in the step, replacement, line the summary must show]
 const MAIN_MUTATIONS = [
   [
-    "approvals lowered",
-    "required_approving_review_count: 1,",
-    "required_approving_review_count: 0,",
-    "param: pull_request.required_approving_review_count: live 1, payload 0",
-  ],
-  [
     "stale reviews no longer dismissed",
     "dismiss_stale_reviews_on_push: true,",
     "dismiss_stale_reviews_on_push: false,",
     "param: pull_request.dismiss_stale_reviews_on_push: live true, payload false",
-  ],
-  [
-    "code owner review off",
-    "require_code_owner_review: true,",
-    "require_code_owner_review: false,",
-    "param: pull_request.require_code_owner_review: live true, payload false",
-  ],
-  [
-    "last push approval off",
-    "require_last_push_approval: true,",
-    "require_last_push_approval: false,",
-    "param: pull_request.require_last_push_approval: live true, payload false",
   ],
   [
     "thread resolution off",
@@ -652,20 +634,22 @@ for (const [task, live, table] of [
 }
 
 test("a payload that only strengthens the live ruleset needs no allowance", needsTools, () => {
-  // Live has 0 approvals and no code-owner review; the payload (1, on) raises both. Nothing is weakened.
-  const live = liveMain({ pullRequest: { required_approving_review_count: 0, require_code_owner_review: false } });
+  // Live skips conversation resolution and keeps stale reviews; the payload raises both. Nothing is weakened.
+  const live = liveMain({
+    pullRequest: { required_review_thread_resolution: false, dismiss_stale_reviews_on_push: false },
+  });
   const run = runStep("protect-main", { apply: true, live: [live] });
   assert.equal(run.status, 0, run.output);
   assert.deepEqual(run.writes, [`PUT repos/owner/repo/rulesets/${MAIN_ID}`]);
-  assert.ok(run.summary.includes("param: pull_request.required_approving_review_count: live 0 -> payload 1"));
-  assert.ok(run.summary.includes("param: pull_request.require_code_owner_review: live false -> payload true"));
+  assert.ok(run.summary.includes("param: pull_request.required_review_thread_resolution: live false -> payload true"));
+  assert.ok(run.summary.includes("param: pull_request.dismiss_stale_reviews_on_push: live false -> payload true"));
   assert.ok(run.summary.includes(NOTHING_REMOVED));
 });
 
 test("a live ruleset stricter than the payload blocks apply", needsTools, () => {
-  // Someone raised the live approvals to 2 by hand: the payload's 1 would lower it.
+  // Someone raised the live approvals to 2 by hand: the payload's 0 would lower it.
   const run = runStep("protect-main", { apply: true, live: [liveMain({ pullRequest: { required_approving_review_count: 2 } })] });
   assert.notEqual(run.status, 0);
-  assert.ok(run.summary.includes("param: pull_request.required_approving_review_count: live 2, payload 1"));
+  assert.ok(run.summary.includes("param: pull_request.required_approving_review_count: live 2, payload 0"));
   assert.deepEqual(run.writes, []);
 });
