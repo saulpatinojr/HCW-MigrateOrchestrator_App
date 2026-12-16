@@ -20,11 +20,12 @@ import { delimiter, join } from "node:path";
  *   test, so the list in the test is the record of what the ruleset is supposed to say.
  * - The payloads are the live policy, and the task reads before it writes. The payloads of `protect-main` and
  *   `protect-release-tags` equal EXPECTED_MAIN and EXPECTED_TAGS below (the live rulesets, read 2026-10-25; Protect
- *   main has asked for no approving review since 2026-11-23), so an apply is a no-op today. Both tasks read the live ruleset, print what the update would remove, weaken, add or
- *   change, and in apply mode refuse (exit non-zero, no write) to remove a rule, a required check, a bypass actor or
- *   a ref pattern, to lower an approval count, or to switch off a protection, unless the input `allow_weakening` is
- *   ticked. The behaviour tests run the real step body with a stand-in `gh` that answers from sample rulesets and
- *   records every call, and mutate the payload builder one setting at a time to prove each mutation is refused.
+ *   main has asked for no approving review since 2026-11-23), so an apply is a no-op today. Both tasks read the live
+ *   ruleset, print what the update would remove, weaken, add or change, and in apply mode refuse (exit non-zero, no
+ *   write) to remove a rule, a required check, a bypass actor or a ref pattern, to lower an approval count, or to
+ *   switch off a protection, unless the input `allow_weakening` is ticked. The behaviour tests run the real step body
+ *   with a stand-in `gh` that answers from sample rulesets and records every call, and mutate the payload builder one
+ *   setting at a time to prove each mutation is refused.
  *
  * They need `bash` and `jq`. GitHub's runners have both; a machine without them skips the behaviour tests, and the
  * first test fails on CI if either is missing so a skip can never hide there.
@@ -651,5 +652,15 @@ test("a live ruleset stricter than the payload blocks apply", needsTools, () => 
   const run = runStep("protect-main", { apply: true, live: [liveMain({ pullRequest: { required_approving_review_count: 2 } })] });
   assert.notEqual(run.status, 0);
   assert.ok(run.summary.includes("param: pull_request.required_approving_review_count: live 2, payload 0"));
+  assert.deepEqual(run.writes, []);
+});
+
+test("a live ruleset with the review switches on blocks apply", needsTools, () => {
+  // Someone switched code owner review and last-push approval back on: the payload's false would lower both.
+  const live = liveMain({ pullRequest: { require_code_owner_review: true, require_last_push_approval: true } });
+  const run = runStep("protect-main", { apply: true, live: [live] });
+  assert.notEqual(run.status, 0);
+  assert.ok(run.summary.includes("param: pull_request.require_code_owner_review: live true, payload false"));
+  assert.ok(run.summary.includes("param: pull_request.require_last_push_approval: live true, payload false"));
   assert.deepEqual(run.writes, []);
 });
