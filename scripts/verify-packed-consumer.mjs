@@ -90,7 +90,7 @@ const pick = (d: ResourceDecisionRecord) => d.disposition;
 const stage: Stage = "upload";
 const paneState: AddOnPaneState = ADDON_PANE_STATES[0];
 const message: AddOnPaneMessage = { type: "hcw-addon", id: "migration", state: paneState };
-const props: MigrationExplorerProps = { apiBaseUrl: "", partners: false, cta: true, contactPath: "/contact", onStageChange: (s: Stage) => void s, onNavigate: (p: string) => void p };
+const props: MigrationExplorerProps = { apiBaseUrl: "", partners: false, cta: true, contactPath: "/contact", onStageChange: (s: Stage) => void s, onNavigate: (p: string) => void p, sampleButton: true };
 const ctaProps: EnterpriseCtaProps = { contactUrl: "https://hybridcloudworks.com/contact", contactPath: "/contact" };
 const fields: readonly string[] = ADDON_HEALTH_FIELDS;
 const check = (x: unknown): x is AddOnHealth => isAddOnHealth(x);

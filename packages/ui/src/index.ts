@@ -1,5 +1,6 @@
 export { MigrationExplorer, ResultsStage, EnterpriseCta, type MigrationExplorerProps, type ResultsStageProps, type EnterpriseCtaProps, type Stage } from "./components/MigrationExplorer.js";
-export { UploadStep } from "./components/UploadStep.js";
+export { UploadStep, type UploadStepProps } from "./components/UploadStep.js";
+export { createSampleLoader, SAMPLE_FILE_NAME, SAMPLE_ERROR, type SampleLoaderOptions } from "./sample.js";
 export { QuestionnaireForm, OTHER_REGION, type QuestionnaireFormProps } from "./components/QuestionnaireForm.js";
 export { ProgressList } from "./components/ProgressList.js";
 export { SummaryPanel } from "./components/SummaryPanel.js";

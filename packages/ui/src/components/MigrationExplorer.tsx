@@ -35,13 +35,17 @@ export interface MigrationExplorerProps {
   /** When set, the CTA is a button that hands contactPath to the host instead of navigating inside the frame. */
   onNavigate?: (path: string) => void;
   fetchImpl?: typeof fetch;
+  /** Show a "Use the sample" button in the upload step. It fetches the same `/api/sample.csv` the download link points at
+   *  (through fetchImpl) and treats it as a file the visitor chose: the same checks, preview and questions, and the same
+   *  upload with human verification when the assessment is run. Default false, so a host that does not ask sees no change. */
+  sampleButton?: boolean;
 }
 
 /**
  * Client-only island: no window access or fetch at module evaluation, so it is safe inside the site's prerender.
  * Mount it lazily (React.lazy) from the route component.
  */
-export function MigrationExplorer({ apiBaseUrl = "", turnstile, getTurnstileToken, contactUrl = "https://hybridcloudworks.com/contact", contactPath = "/contact", partners = true, cta = true, onStageChange, onNavigate, fetchImpl }: MigrationExplorerProps) {
+export function MigrationExplorer({ apiBaseUrl = "", turnstile, getTurnstileToken, contactUrl = "https://hybridcloudworks.com/contact", contactPath = "/contact", partners = true, cta = true, onStageChange, onNavigate, fetchImpl, sampleButton = false }: MigrationExplorerProps) {
   const client = useMemo(() => new LabApiClient({ baseUrl: apiBaseUrl, fetchImpl }), [apiBaseUrl, fetchImpl]);
   const [stage, setStage] = useState<Stage>("upload");
   const [csv, setCsv] = useState<{ text: string; name: string } | null>(null);
@@ -116,7 +120,7 @@ export function MigrationExplorer({ apiBaseUrl = "", turnstile, getTurnstileToke
       <div className="rounded-xl border border-amber-400 bg-amber-50 dark:bg-amber-950 p-4 text-sm text-amber-900 dark:text-amber-100">
         <strong>What this lab is — and is not.</strong> It analyses an exported inventory only. It never connects to an Azure tenant, never asks for credentials, and cannot execute migration actions. Results are rule-based illustrations labelled with their evidence state and confidence; they are not an authoritative Azure assessment. Uploads are processed in memory and expire automatically.
       </div>
-      <UploadStep sampleUrl={`${apiBaseUrl}/api/sample.csv`} onFile={onFile} turnstile={turnstile} />
+      <UploadStep sampleUrl={`${apiBaseUrl}/api/sample.csv`} onFile={onFile} turnstile={turnstile} sampleButton={sampleButton} fetchImpl={fetchImpl} />
       {stage !== "upload" && <QuestionnaireForm onSubmit={run} busy={stage === "running"} sourceLocations={sourceLocations} />}
       {error && <p role="alert" className="rounded-lg border border-red-700 p-3 text-sm text-red-700">Assessment failed: {error}</p>}
       {(stage === "running" || stage === "results") && <ProgressList events={events} pending={stage === "running"} />}
