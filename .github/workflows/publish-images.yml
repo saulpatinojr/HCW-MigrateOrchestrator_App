@@ -1,7 +1,7 @@
 # Actions are pinned to full commit SHAs (version in the trailing comment); Dependabot (github-actions ecosystem) proposes updates.
 # Appliance image docker.io/hybridcloudworks/img-mo-appliance-app (program decision 2026-10-09: Docker Hub only, no GHCR;
-# REFACTOR_APP.md section 7, optional item taken on 2026-10-10). Order matters: build once and push by digest (no tag) -> scan
-# that digest -> tag it. A failing scan gives the image no tag and no attestation. Deployments reference the digest this run
+# REFACTOR_APP.md section 7, optional item taken on 2026-10-10). Order matters: build once and push by digest (no tag) -> log in
+# again -> check and scan that digest -> log in again -> tag it. A failing check or scan gives the image no tag and no attestation. Deployments reference the digest this run
 # prints, never a tag.
 #
 # Both builds pass PUBLISH_CACHE_BUST (this run's id and attempt) to the Dockerfile's security-upgrade layer, so a rehearsal or a
@@ -80,6 +80,11 @@ jobs:
           provenance: false
           sbom: false
           build-args: PUBLISH_CACHE_BUST=${{ github.run_id }}-${{ github.run_attempt }}
+      # The same check as ci.yml's appliance-image job; scripts/ci/check_unfixed_base_findings.sh explains it. CHECK_PULL_NEVER:
+      # the image is the local rehearsal tag, and this job has no login, so nothing may be pulled in its place.
+      - name: Unfixable base-image findings stay out of reach (no sqlite3, no dpkg-source, no CP1255 or CP1258 locale)
+        env: { CHECK_PULL_NEVER: "1" }
+        run: bash scripts/ci/check_unfixed_base_findings.sh "${IMAGE}:rehearsal"
       - name: Scan the local image (HIGH/CRITICAL, fixed only)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with: { image-ref: "${{ env.IMAGE }}:rehearsal", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true }
@@ -146,6 +151,22 @@ jobs:
           provenance: true
           sbom: true
           build-args: PUBLISH_CACHE_BUST=${{ github.run_id }}-${{ github.run_attempt }}
+      # The first token (900 seconds) may have run out during a long build, and the check below pulls the pushed digest, so it
+      # would fail with a pull error that names no finding. A fresh login here covers the check and the scan; the login after
+      # the scan still covers the tag and the attestation.
+      - name: Log in again to Docker Hub (to pull the pushed digest for the check and the scan)
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        env:
+          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_CONNECTION }}
+          DOCKERHUB_OIDC_EXPIREIN: "900"
+        with:
+          registry: docker.io
+          username: ${{ env.DOCKERHUB_ORG }}
+      # The same check as ci.yml's appliance-image job, on the exact digest that was pushed (docker run pulls it, so no
+      # CHECK_PULL_NEVER), before it gets a tag; scripts/ci/check_unfixed_base_findings.sh explains it.
+      - name: Unfixable base-image findings stay out of reach in that digest (no sqlite3, no dpkg-source, no CP1255 or CP1258 locale)
+        env: { DIGEST: "${{ steps.build.outputs.digest }}" }
+        run: bash scripts/ci/check_unfixed_base_findings.sh "${IMAGE}@${DIGEST}"
       - name: Scan that digest before it gets a tag (HIGH/CRITICAL, fixed only)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with: { image-ref: "${{ env.IMAGE }}@${{ steps.build.outputs.digest }}", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true }

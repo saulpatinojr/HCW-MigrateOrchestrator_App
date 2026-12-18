@@ -156,6 +156,13 @@ jobs:
           load: true
           push: false
           tags: amo-appliance:ci
+      # Three findings in the Debian 13 base have no Debian fix, so the scan below (fixed findings only) never stops on them.
+      # Each needs something the image does not have (the sqlite3 program, dpkg-source, a CP1255 or CP1258 locale); this
+      # step fails if one of those ever appears. The script's header explains each one.
+      # CHECK_PULL_NEVER: amo-appliance:ci is the tag just loaded into this runner's Docker, never one pulled from a registry.
+      - name: Unfixable base-image findings stay out of reach (no sqlite3, no dpkg-source, no CP1255 or CP1258 locale)
+        env: { CHECK_PULL_NEVER: "1" }
+        run: bash scripts/ci/check_unfixed_base_findings.sh amo-appliance:ci
       - name: Scan (HIGH/CRITICAL, fixed only)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with: { image-ref: "amo-appliance:ci", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true }

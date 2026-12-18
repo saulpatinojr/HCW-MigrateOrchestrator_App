@@ -342,7 +342,7 @@ test("publish-images: the Docker Hub login, the push and the attestation run onl
     if (name === "build-scan-publish") continue;
     assert.doesNotMatch(body, risky, `job ${name} must not log in to, push to or attest for a registry`);
   }
-  assert.equal(steps(publish).filter((s) => /docker\/login-action@/.test(s)).length, 2, "the two logins (push, then tag) are both in the gated job");
+  assert.equal(steps(publish).filter((s) => /docker\/login-action@/.test(s)).length, 3, "the three logins (push, then the check and scan of the pushed digest, then tag) are all in the gated job");
   // a manual run is never a tag push, so the gate cannot select the dispatch path
   assert.doesNotMatch(PUSH_GATE, /workflow_dispatch/);
   assert.match(head(publish), /github\.event_name == 'push'/);
