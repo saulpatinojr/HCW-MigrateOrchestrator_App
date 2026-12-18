@@ -127,7 +127,7 @@ The GitHub Release is created by one job, as a draft, and made public only after
 
 An image exists for a `v*` tag only if the `publish-images` workflow ran (not "skipped") for that tag. It runs only when the
 repository variable `DOCKERHUB_ENABLED` is `true` when the tag is pushed; with it unset the job is skipped, not failed.
-State on 2026-10-27 (ticket #42):
+State on 2026-12-18, read from Docker Hub's tag records (ticket #42, closed):
 
 | Tag | Appliance image on Docker Hub |
 |---|---|
@@ -135,6 +135,7 @@ State on 2026-10-27 (ticket #42):
 | `v0.3.0`, `v0.3.1` | None. `publish-images` was skipped for both because the variable was not set (the tags exist and cannot be changed) |
 | `v0.4.0` | Yes: `docker.io/hybridcloudworks/img-mo-appliance-app@sha256:b93797b971a013cef83e8f7db5a0f8aa6f3fadbec2805c26674ca280b20a2cea`. **Do not deploy it to Azure:** it cannot start against an Azure database (fixed in `v0.4.1`) |
 | `v0.4.1` | Yes: `docker.io/hybridcloudworks/img-mo-appliance-app@sha256:38a8b58436fe75d195119b3e085e0251c8891df42ba80a4a7dddff769668098d`, built by the `publish-images` run for the tag; its signed build record verifies |
+| `v0.4.3` | Yes: `docker.io/hybridcloudworks/img-mo-appliance-app@sha256:38221486b9c77b44a42afaf654ad590d9ad062b1137d28f7149870751349886b`, pushed on 2026-11-23 by the `publish-images` run for the tag. `v0.4.2` has no image: its tag landed on a commit the release check refused, so nothing was published and the release went out as `v0.4.3` |
 
 To check a tag yourself: open the [publish-images runs](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/publish-images.yml)
 and confirm the run for that tag says "success" and ends with a line `docker.io/hybridcloudworks/img-mo-appliance-app@sha256:...`;
