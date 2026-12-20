@@ -50,6 +50,9 @@ export const IN_TOTO_STATEMENT = "https://in-toto.io/Statement/v1";
  * name tools that grade a release look for, and the file `gh attestation verify --bundle` reads (ADR-0035).
  */
 export const provenanceName = (version) => `amo-${version}.intoto.jsonl`;
+/** The release runbook lives on the HCW documentation site since 2026-12-20 (this repository keeps no docs/ folder). */
+export const RELEASE_RUNBOOK_URL = "https://docs.hybridcloudworks.com/apps/migrate-orchestrator/release/";
+
 const LOOKUP_TRIES = 10;
 const LOOKUP_PAUSE_MS = 3000;
 // a new attestation can take a moment to be readable; a wrong one still fails after the last try
@@ -332,7 +335,7 @@ export function releaseNotes(tag, repo, workflow, section) {
     `gh attestation verify hybridcloudworks-migration-core-${version}.tgz --repo ${repo} --bundle ${provenanceName(version)} --source-ref refs/tags/${tag} --signer-workflow ${repo}/${workflow} --deny-self-hosted-runners`,
     "```",
     "",
-    `The SBOMs are \`amo-cli-${version}.cdx.json\` (the command-line tool) and \`hybridcloudworks-migration-packages-${version}.cdx.json\` (the two package tarballs). How this release is built and checked: https://github.com/${repo}/blob/${tag}/docs/release/README.md.`,
+    `The SBOMs are \`amo-cli-${version}.cdx.json\` (the command-line tool) and \`hybridcloudworks-migration-packages-${version}.cdx.json\` (the two package tarballs). How this release is built and checked: ${RELEASE_RUNBOOK_URL}.`,
     "",
   ].join("\n");
 }

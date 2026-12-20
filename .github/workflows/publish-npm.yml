@@ -1,7 +1,7 @@
 # Actions are pinned to full commit SHAs (version in the trailing comment); Dependabot (github-actions ecosystem) proposes updates.
 # Publishes @hybridcloudworks/migration-core and @hybridcloudworks/migration-ui with npm trusted publishing (OIDC, provenance).
 # No npm token is stored anywhere. Gated on the repository variable NPM_TRUSTED_PUBLISHING=ready, which the owner sets after the
-# one-time registry bootstrap described in docs/release/npm-publishing.md. Until then this workflow is skipped, not failed.
+# one-time registry bootstrap described in https://docs.hybridcloudworks.com/apps/migrate-orchestrator/npm-publishing/. Until then this workflow is skipped, not failed.
 # Three jobs, so the publishing permission exists only where something is published, and only the files that were released are
 # published (ADR-0034, follow-up F5 of issue 83):
 #   verify         (contents: read)  the tag, every version and the commit must agree (scripts/check-release-version.mjs) and npm must
@@ -124,7 +124,7 @@ jobs:
     needs: [verify, release-ready]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.NPM_TRUSTED_PUBLISHING == 'ready'
     runs-on: ubuntu-26.04
-    # A GitHub Environment with required reviewers is the human gate before anything reaches npm (docs/release/npm-publishing.md,
+    # A GitHub Environment with required reviewers is the human gate before anything reaches npm (https://docs.hybridcloudworks.com/apps/migrate-orchestrator/npm-publishing/,
     # step 4). Without that setup the environment is created empty on first use and the job runs without waiting for anyone.
     environment: npm-publish
     permissions:

@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- What changes and why. Link the requirement ledger IDs (docs/requirements-ledger.md) this affects. -->
+<!-- What changes and why. Link the requirement ledger IDs (REQUIREMENTS.md) this affects. -->
 
 ## Verification
 

@@ -31,5 +31,5 @@ Terraform under `infrastructure/terraform` is validated by `iac-validate.yml` (`
 ## Cross-cutting rules
 
 - No credentials, tokens or customer inventories in the repo, fixtures included. `tests/security/no-secrets.test.mjs` is the floor, not the ceiling.
-- Documentation lives in `docs/`; completed work moves to `CHANGELOG.md`; limitations to `VALIDATION.md`.
+- Documentation does not live in this repository: long-form pages (architecture, deployment, release runbooks, ADRs) are on the HCW documentation site, https://docs.hybridcloudworks.com/apps/migrate-orchestrator/, written in the website repository; `scripts/check-docs-location.mjs` refuses Markdown under `docs/`. Requirements stay in `REQUIREMENTS.md`, completed work moves to `CHANGELOG.md`, limitations to `VALIDATION.md`.
 - Owner-facing commands: PowerShell and bash both acceptable here; no placeholders in pasteable commands.

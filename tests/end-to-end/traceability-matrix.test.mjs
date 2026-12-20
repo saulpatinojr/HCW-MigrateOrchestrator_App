@@ -1,17 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { missingPaths, pathSpans } from "./doc-paths.mjs";
+import { missingPaths, pathSpans, section } from "./doc-paths.mjs";
 
 /**
- * docs/traceability-matrix.md maps requirement IDs to code, tests and docs, and it drifted after the repository split
+ * The traceability matrix (the "Traceability matrix" section of REQUIREMENTS.md, docs/traceability-matrix.md until
+ * 2026-12-20) maps requirement IDs to code, tests and docs, and it drifted after the repository split
  * (ticket #47): rows named docs/security/threat-model.md, docs/demo/user-guide.md, infrastructure/coder,
  * docs/deployment/coder.md and docs/website-integration/routes.md, none of which exist here. It is held to the same rule
  * as the ledger, and stricter: there is no row-level "downstream" excuse, so each path that lives in
  * saulpatinojr/HCW-MigrateOrchestrator_AddOn must carry *(downstream)* and each deleted one *(retired)* right after it.
  */
-const matrix = readFileSync("docs/traceability-matrix.md", "utf8");
-const ledger = readFileSync("docs/requirements-ledger.md", "utf8");
+const matrix = section("Traceability matrix");
+const ledger = section("Requirement ledger");
 
 test("every repository path named in the traceability matrix exists (or is marked downstream or retired)", () => {
   const missing = missingPaths(matrix);

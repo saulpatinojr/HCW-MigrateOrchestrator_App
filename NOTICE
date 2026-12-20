@@ -1,7 +1,7 @@
 Hybrid Cloud Works Azure Migration Orchestrator (core packages, rule corpus, amo CLI, explorer UI, Azure appliance)
 Copyright (c) 2026 Hybrid Cloud Works. Licensed under MIT (see LICENSE).
 
-License: MIT, decided in docs/adr/ADR-0016-mit-license.md (accepted 2026-10-03). On 2026-11-14 the owner asked for this
+License: MIT, decided in ADR-0016 (accepted 2026-10-03; https://docs.hybridcloudworks.com/apps/migrate-orchestrator/decisions/0016-mit-license/). On 2026-11-14 the owner asked for this
 NOTICE to state it without the earlier "may replace the license before publication" caveat. The packages this repository
 releases, @hybridcloudworks/migration-core and @hybridcloudworks/migration-ui, declare the same licence, and so does the
 web-front edition, HCW-MigrateOrchestrator_AddOn, which consumes them.
@@ -11,4 +11,4 @@ retrieval dates. Microsoft, Azure, Entra and related marks are trademarks of Mic
 affiliated with or endorsed by Microsoft. Generated Terraform, scripts and runbooks are illustrative and not
 production-approved.
 
-The .github/ GitHub Copilot Code Reviewer pack is the owner's own prior work (docs/governance/).
+The .github/ GitHub Copilot Code Reviewer pack is the owner's own prior work (its provenance: https://docs.hybridcloudworks.com/apps/migrate-orchestrator/history/review-pack-validation-report/).

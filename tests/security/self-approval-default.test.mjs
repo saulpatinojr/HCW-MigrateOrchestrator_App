@@ -30,11 +30,9 @@ test("the execution route hydrates approvals only through the two-person policy"
   assert.doesNotMatch(src, /for \(const a of await repo\.approvalsFor/, "no raw loop over the stored approvals");
 });
 
-test("the documentation names the rule, the opt-out and its default", () => {
-  const doc = read("docs/deployment/enterprise.md");
-  assert.match(doc, new RegExp(OPT_OUT));
-  assert.match(doc, /two-person/i);
-  const adr = read("docs/adr/ADR-0031-appliance-requires-an-entra-app-role-and-fails-closed.md");
-  assert.match(adr, new RegExp(OPT_OUT));
-  assert.doesNotMatch(adr, /so there is no separation of duties yet/, "the known limitation was replaced");
+// The deployment guide and ADR-0031 that name the rule moved to the HCW documentation site on 2026-12-20
+// (https://docs.hybridcloudworks.com/apps/migrate-orchestrator/appliance-deployment/); this repository keeps no docs/ folder,
+// so their wording is no longer checked here. The example file is what an operator copies, so it must name the rule.
+test("the example file names the two-person rule beside the opt-out", () => {
+  assert.match(read(".env.example"), new RegExp(`^# Two-person rule[^\\n]*ADR-0031[^\\n]*\\n${OPT_OUT}=$`, "m"));
 });

@@ -379,3 +379,24 @@ The lab web, Playwright end-to-end and Coder template checks that used to be lis
 - **Plan evidence read on 2026-12-20:** `gh api repos/saulpatinojr/HCW-MigrateOrchestrator_App` (`security_and_analysis`: secret scanning and push protection enabled), `.../private-vulnerability-reporting` (`enabled: true`), `.../rulesets` (25778324 `Protect main` and 25778331 `Protect release tags`, both active), `.../dependabot/alerts` (alert 3, esbuild, fixed 2026-10-10), `.../releases/tags/v0.3.0` and `v0.4.3` (both tarballs attached); `npm audit` (0 vulnerabilities); the AddOn's `main` (`package.json` pins the `v0.4.3` tarballs; `apps/lab-web/src/PaneApp.tsx`; the lab API's rate-limit and overload tests); the website's `main` (`lab-host/ansible/group_vars/all.yml` row `migration`, `frontend/src/pages/tools/MigrationPage.jsx`).
 - **Not executed:** the Windows case of the rule path and of `npm run clean` on a Windows machine (the rule path is tested with `path.win32`; the clean script uses only `fs` and `path`).
 - **Limits:** `addResources` asks for the level only, like `ensureCollection` asks for its approval by collection name; approvals and targets are still keyed by the collection name alone, not its full scope (`WORKING-PLAN.md`, Phase 1).
+
+## Documentation moved to the HCW documentation site (2026-12-20)
+
+Owner decision 2026-12-20: the wiki is retired and `docs/` is not for documentation. The 54 files under `docs/` were
+removed; the long-form pages now live at <https://docs.hybridcloudworks.com/apps/migrate-orchestrator/> (written in
+`docs/apps/migrate-orchestrator/` of `saulpatinojr/HCW-HybridCloudWorks`), and the requirement ledger and traceability
+matrix, which tests read, moved to the root `REQUIREMENTS.md`.
+
+| Check | Command | Result |
+|---|---|---|
+| Build and full suite | `npm test` (Node 26.15) | **590 passed, 0 failed** |
+| Rule corpus | `npm run rules:validate` | 35 rules; snapshot `1.1.35` |
+| Packed consumer | `npm run packages:verify` | passed (29 decisions/files) |
+| Docs location guard | `npm run docs:check` | no documentation under `docs/`, no `wiki/` folder |
+| Site pages | `mkdocs build --strict` in the website repository, with the new pages in the nav | no warnings |
+
+**Not checked here:** the site's own CI on the pull request that adds the pages (the website repository's change is
+committed by another session), and the two answers on bestpractices.dev that still point at the removed folder (the
+owner edits those). Three security tests that used to compare the deployment guide with the code
+(`cors-allow-list`, `self-approval-default`, `terraform-role-and-firewalls`) now check only the code and the example
+files, because the guide is no longer in this repository.

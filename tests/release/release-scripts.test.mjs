@@ -448,7 +448,7 @@ test("release notes say how to verify a download and name the SBOMs", () => {
     const example = `gh attestation verify hybridcloudworks-migration-core-1.2.3.tgz --repo owner/repo --predicate-type ${predicate} --source-ref refs/tags/v1.2.3 --signer-workflow owner/repo/${WORKFLOW} --deny-self-hosted-runners`;
     assert.ok(notes.includes(example), `both examples use the strict flags of the pipeline: ${predicate}`);
   }
-  assert.ok(notes.includes("https://github.com/owner/repo/blob/v1.2.3/docs/release/README.md"), "a link, not a bare path");
+  assert.ok(notes.includes("https://docs.hybridcloudworks.com/apps/migrate-orchestrator/release/"), "a link to the release runbook on the documentation site, not a bare path");
   assert.match(notes, /amo-cli-1\.2\.3\.cdx\.json/);
   assert.ok(notes.includes(`gh attestation verify hybridcloudworks-migration-core-1.2.3.tgz --repo owner/repo --bundle amo-1.2.3.intoto.jsonl --source-ref refs/tags/v1.2.3 --signer-workflow owner/repo/${WORKFLOW} --deny-self-hosted-runners`), "the provenance file and how to use it");
   assert.match(notes, /https:\/\/github\.com\/owner\/repo\/blob\/v1\.2\.3\/CHANGELOG\.md/);
