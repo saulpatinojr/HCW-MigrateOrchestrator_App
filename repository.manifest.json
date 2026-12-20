@@ -82,6 +82,7 @@
     "*.tfplan",
     "*.plan",
     "*.tfvars",
+    "*.tfvars.json",
     ".terraform/",
     "*.log",
     "__pycache__/",

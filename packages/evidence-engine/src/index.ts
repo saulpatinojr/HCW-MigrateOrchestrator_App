@@ -139,7 +139,7 @@ export function compareSnapshots(previous: RuleSnapshot | null, current: RuleSna
   const removed = [...prevIds].filter((i) => !curIds.has(i));
   // A snapshot saved on Windows before rule paths were made portable keys files as `azure\\x.json`; read it as `azure/x.json`.
   const prevHash = new Map(previous.files.map((f) => [f.path.replace(/\\/g, "/"), f.sha256]));
-  const modifiedFiles = current.files.filter((f) => prevHash.get(f.path) !== f.sha256).map((f) => f.path);
+  const modifiedFiles = current.files.filter((f) => prevHash.get(f.path.replace(/\\/g, "/")) !== f.sha256).map((f) => f.path);
   return { changed: previous.checksum !== current.checksum, added, removed, modifiedFiles };
 }
 

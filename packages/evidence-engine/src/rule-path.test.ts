@@ -28,3 +28,10 @@ test("compareSnapshots reads a snapshot saved on Windows with backslash paths as
   assert.equal(diff.changed, false);
   assert.deepEqual(diff.modifiedFiles, []);
 });
+
+test("compareSnapshots reads two legacy Windows snapshots of the same rules as unchanged", async () => {
+  const { compareSnapshots, loadRules, defaultRulesDir } = await import("./index.js");
+  const current = loadRules(defaultRulesDir()).snapshot;
+  const legacy = { ...current, files: current.files.map((f) => ({ ...f, path: f.path.replace(/\//g, "\\") })) };
+  assert.deepEqual(compareSnapshots(legacy, legacy).modifiedFiles, []);
+});

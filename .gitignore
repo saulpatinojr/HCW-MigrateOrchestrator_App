@@ -17,6 +17,7 @@ data/
 *.plan
 .terraform/
 *.tfvars
+*.tfvars.json
 !*.tfvars.example
 dist-sea/
 test-results/
