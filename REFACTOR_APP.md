@@ -1,5 +1,7 @@
 # REFACTOR_APP.md: pane-ready explorer and the shared AddOn health contract
 
+> **Paths under `docs/` (2026-12-20).** This plan is a record of 2026-10-10. The `docs/` files it names (ADRs, `docs/product/editions.md`, `docs/release/npm-publishing.md`) moved to the HCW documentation site on 2026-12-20 (<https://docs.hybridcloudworks.com/apps/migrate-orchestrator/>, owner decision); the ADRs are under its [decision records](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/decisions/). The text below is left as written.
+
 | | |
 |---|---|
 | Date | 2026-10-10 |

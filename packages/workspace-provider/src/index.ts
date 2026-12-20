@@ -27,7 +27,7 @@ export interface WorkspaceProvider {
 export class DisabledWorkspaceProvider implements WorkspaceProvider {
   readonly name = "disabled";
   private fail(): never {
-    throw new Error("workspace provider not configured (set CODER_URL and CODER_SESSION_TOKEN; see docs/deployment/coder.md)");
+    throw new Error("workspace provider not configured (set CODER_URL and CODER_SESSION_TOKEN; see docs/deployment/coder.md in saulpatinojr/HCW-MigrateOrchestrator_AddOn)");
   }
   async createWorkspace(_req: WorkspaceRequest): Promise<WorkspaceInfo> { this.fail(); }
   async getWorkspaceStatus(): Promise<WorkspaceInfo> { this.fail(); }

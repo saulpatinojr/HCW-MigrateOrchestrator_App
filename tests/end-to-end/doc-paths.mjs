@@ -1,10 +1,23 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 /**
  * Shared by the tests that keep the requirement ledger and the traceability matrix honest: every path-looking `code span`
  * in a table row must exist in this repository, or be marked right after the span as *(downstream)* (it lives in
  * saulpatinojr/HCW-MigrateOrchestrator_AddOn) or *(retired)* (deleted from both repositories). Not a test file itself.
  */
+
+/**
+ * REQUIREMENTS.md holds both tables (they were docs/requirements-ledger.md and docs/traceability-matrix.md until the
+ * documentation moved to the HCW documentation site on 2026-12-20). `section("Requirement ledger")` returns the text from that
+ * level-2 heading up to the next one, so each test reads only its own table.
+ */
+export function section(title, text = readFileSync("REQUIREMENTS.md", "utf8")) {
+  const start = text.indexOf(`\n## ${title}\n`);
+  if (start === -1) throw new Error(`REQUIREMENTS.md has no "## ${title}" section`);
+  const next = text.indexOf("\n## ", start + 1);
+  return text.slice(start + 1, next === -1 ? undefined : next);
+}
+
 export const expandBraces = (p) => {
   const m = p.match(/^(.*?)\{([^{}]*)\}(.*)$/);
   return m ? m[2].split(",").flatMap((alt) => expandBraces(m[1] + alt + m[3])) : [p];

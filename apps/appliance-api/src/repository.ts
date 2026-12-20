@@ -187,7 +187,7 @@ export function entraPoolConfig(databaseUrl: string, credential: TokenCredential
 export async function repositoryFromEnv(env: NodeJS.ProcessEnv = process.env, credential: TokenCredential | null = null, poolFactory?: PoolFactory): Promise<AssessmentRepository> {
   if (!env.DATABASE_URL) return new InMemoryRepository();
   const local = isLocalDatabaseUrl(env.DATABASE_URL);
-  if (embedsPassword(env.DATABASE_URL) && !local) throw new Error("DATABASE_URL must not embed a password for non-local hosts; use Entra authentication for PostgreSQL (docs/deployment/enterprise.md)");
+  if (embedsPassword(env.DATABASE_URL) && !local) throw new Error("DATABASE_URL must not embed a password for non-local hosts; use Entra authentication for PostgreSQL (https://docs.hybridcloudworks.com/apps/migrate-orchestrator/appliance-deployment/)");
   if (!local && !credential) throw new Error("Azure Database for PostgreSQL requires a TokenCredential for Entra authentication (AMO_CREDENTIAL_KIND)");
   const factory: PoolFactory = poolFactory ?? ((cfg) => new (require_pg().Pool)(cfg) as unknown as SqlClient);
   const config: PoolConfig = local

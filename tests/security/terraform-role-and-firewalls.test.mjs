@@ -69,10 +69,8 @@ test("the app role descriptions admins see when assigning match what the code do
   const authz = readFileSync("packages/authorization/src/index.ts", "utf8");
   assert.ok(authz.includes('operation === "source-delete" || operation === "destructive-change" || operation === "irreversible-operation" ? "destructive-execution" : "controlled-execution"'));
   assert.ok(!/commit cutover/i.test(desc["Migration.Execute.Destructive"]), "Destructive must not claim commit");
-  const guide = readFileSync("docs/deployment/enterprise.md", "utf8").replace(/\r\n/g, "\n");
-  const row = (r) => guide.split("\n").find((l) => l.startsWith("| `" + r + "` |")) ?? "";
-  assert.ok(row("Migration.Execute").includes("commit (approval `data-cutover`)"), "the guide must say Execute can commit");
-  assert.ok(!/commit/i.test(row("Migration.Execute.Destructive")), "the guide must not give commit to Destructive");
+  // The deployment guide's role table moved to the HCW documentation site on 2026-12-20
+  // (https://docs.hybridcloudworks.com/apps/migrate-orchestrator/appliance-deployment/), so it is no longer read here.
 });
 
 test("the API fails closed when the principal is null, before any route runs", () => {
@@ -212,8 +210,3 @@ test("providers stay pinned to a major version and the database stays private", 
   assert.equal(attr(pg, "delegated_subnet_id"), "azurerm_subnet.db.id");
 });
 
-test("the deployment guide no longer says a signed-in user without a role gets discovery", () => {
-  const guide = readFileSync("docs/deployment/enterprise.md", "utf8");
-  assert.ok(!/signed in, no role\)\s*\|\s*discovery/.test(guide), "the guide still maps no role to discovery");
-  assert.match(guide, /no role[\s\S]{0,200}403|403[\s\S]{0,200}no (app )?role/i);
-});

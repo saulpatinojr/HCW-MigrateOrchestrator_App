@@ -19,7 +19,7 @@ export function parseAllowSelfApproval(value: string | undefined): boolean {
   const v = value.trim().toLowerCase();
   if (v === "true") return true;
   if (v === "false") return false;
-  throw new Error(`refusing to start: ${ALLOW_SELF_APPROVAL_VAR} is ${JSON.stringify(value)}; it takes true (lab or single-operator mode: the person who approves may also execute) or false (the default: a second person must approve), docs/deployment/enterprise.md`);
+  throw new Error(`refusing to start: ${ALLOW_SELF_APPROVAL_VAR} is ${JSON.stringify(value)}; it takes true (lab or single-operator mode: the person who approves may also execute) or false (the default: a second person must approve), see https://docs.hybridcloudworks.com/apps/migrate-orchestrator/appliance-deployment/`);
 }
 
 export interface CountedApprovals {
