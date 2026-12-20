@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { join, relative, dirname } from "node:path";
+import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateRule, type MigrationRule, type RuleSnapshot, type ValidationIssue } from "@amo/domain";
+import { portableRulePath } from "./rule-path.js";
 
 export interface LoadedRules {
   rules: MigrationRule[];
@@ -34,7 +35,7 @@ export function listRuleFiles(rulesDir: string): string[] {
 
 /** Load, validate and snapshot the rule corpus from disk. Organizational overlays load last and win by precedence. */
 export function loadRules(rulesDir: string, today: Date = new Date()): LoadedRules {
-  return loadRulesFromContents(listRuleFiles(rulesDir).map((file) => ({ path: relative(rulesDir, file), content: readFileSync(file, "utf8") })), today);
+  return loadRulesFromContents(listRuleFiles(rulesDir).map((file) => ({ path: portableRulePath(rulesDir, file), content: readFileSync(file, "utf8") })), today);
 }
 
 /** Same as loadRules but from in-memory contents (single-executable CLI embeds the corpus as an asset; ADR-0024). */

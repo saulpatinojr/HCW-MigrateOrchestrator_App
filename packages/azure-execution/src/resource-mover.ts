@@ -1,5 +1,5 @@
 import { ARM_SCOPE, type TokenCredential } from "@amo/azure-auth";
-import { gate, type ApprovalOperation, type Principal } from "@amo/authorization";
+import { gate, isAllowed, type ApprovalOperation, type Principal } from "@amo/authorization";
 import type { Logger } from "@amo/observability";
 import { noopLogger } from "@amo/observability";
 
@@ -40,10 +40,14 @@ export class ResourceMoverClient {
     return { action: "prepare", accepted: res.ok, operationUrl: res.headers.get("azure-asyncoperation"), reason: res.ok ? "collection ensured" : `HTTP ${res.status}` };
   }
 
-  /** Add resources to the collection with their target resource group. Not destructive. */
+  /** Add resources to the collection with their target resource group. Not destructive, but it changes Azure state, so it requires the controlled-execution level (like `ensureCollection` and the ungated `run` actions); no approval is needed. */
   async addResources(principal: Principal, c: MoveCollectionRef, resourceIds: string[], targetResourceGroupId: string): Promise<MoverOperationResult[]> {
     const out: MoverOperationResult[] = [];
     if (principal.edition !== "enterprise") return resourceIds.map(() => ({ action: "prepare", accepted: false, operationUrl: null, reason: "demo edition cannot execute Azure operations" }));
+    if (!isAllowed(principal, "controlled-execution")) {
+      this.log.warn("resource mover addResources refused", { reason: "controlled-execution level required" });
+      return resourceIds.map(() => ({ action: "prepare", accepted: false, operationUrl: null, reason: "controlled-execution level required" }));
+    }
     const headers = await this.headers();
     for (const id of resourceIds) {
       const name = id.split("/").pop()!.toLowerCase().replace(/[^a-z0-9-]/g, "-");

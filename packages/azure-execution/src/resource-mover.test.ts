@@ -35,6 +35,27 @@ test("commit requires data-cutover approval", async () => {
   assert.equal((await client.run(p, col, "commit", ["/r1"])).accepted, true);
 });
 
+test("addResources refuses a principal without the controlled-execution level and makes no call", async () => {
+  const seen: string[] = [];
+  const counting = (async (url: string, init?: RequestInit) => { seen.push(`${init?.method ?? "GET"} ${url}`); return new Response("{}", { status: 200 }); }) as unknown as typeof fetch;
+  const mover = new ResourceMoverClient(new StaticTokenCredential(), counting);
+  const rg = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-target";
+  const ids = ["/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-src/providers/Microsoft.Compute/virtualMachines/vm1"];
+  const planner: Principal = { id: "e", edition: "enterprise", grantedLevel: "planning", approvals: new Set(["role-assignment:mc1"]) };
+  const refused = await mover.addResources(planner, col, ids, rg);
+  assert.equal(refused.length, 1);
+  assert.equal(refused[0].accepted, false);
+  assert.match(refused[0].reason, /controlled-execution/);
+  assert.equal(seen.length, 0);
+  assert.equal((await mover.addResources(demoPrincipal("d"), col, ids, rg))[0].accepted, false);
+  assert.equal(seen.length, 0);
+  const operator: Principal = { ...planner, grantedLevel: "controlled-execution" };
+  const added = await mover.addResources(operator, col, ids, rg);
+  assert.equal(added[0].accepted, true);
+  assert.equal(seen.length, 1);
+  assert.ok(seen[0].startsWith("PUT ") && seen[0].includes("/moveCollections/mc1/moveResources/vm1"));
+});
+
 test("pollOperation maps ARM async statuses and keeps retry-after", async () => {
   const { pollOperation, isTerminal } = await import("./operations.js");
   const base = { id: "o1", kind: "resource-mover.prepare", targetKey: "mc1", operationUrl: "https://op/1", status: "InProgress" as const, startedBy: "e", startedAt: "t", updatedAt: "t", retryAfterSeconds: 10, error: null };
