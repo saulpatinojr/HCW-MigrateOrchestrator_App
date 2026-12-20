@@ -64,7 +64,8 @@ export class ResourceMoverClient {
     if (needed) {
       const g = gate(principal, needed, c.name);
       if (!g.allowed) { this.log.warn("resource mover action refused", { action, reason: g.reason }); return { action, accepted: false, operationUrl: null, reason: g.reason }; }
-    } else if (principal.grantedLevel !== "controlled-execution" && principal.grantedLevel !== "destructive-execution") {
+    } else if (!isAllowed(principal, "controlled-execution")) {
+      this.log.warn("resource mover action refused", { action, reason: "controlled-execution level required" });
       return { action, accepted: false, operationUrl: null, reason: "controlled-execution level required" };
     }
     const res = await this.fetchImpl(this.url(c, `/${action}`), { method: "POST", headers: await this.headers(), body: JSON.stringify({ moveResources: moveResourceIds, validateOnly: false }) });

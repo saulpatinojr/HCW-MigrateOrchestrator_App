@@ -45,7 +45,8 @@ export function loadRulesFromContents(inputs: Array<{ path: string; content: str
   const files: RuleSnapshot["files"] = [];
   const seen = new Map<string, string>();
   const duplicates: string[] = [];
-  const ordered = [...inputs].sort((a, b) => (a.path.startsWith("organization") ? 1 : 0) - (b.path.startsWith("organization") ? 1 : 0) || a.path.localeCompare(b.path));
+  // Rule paths are keys in the snapshot: one spelling on every OS, whoever built the inputs (disk, the CLI asset, a test).
+  const ordered = inputs.map((i) => ({ ...i, path: i.path.replace(/\\/g, "/") })).sort((a, b) => (a.path.startsWith("organization") ? 1 : 0) - (b.path.startsWith("organization") ? 1 : 0) || a.path.localeCompare(b.path));
   for (const { path: file, content: raw } of ordered) {
     let parsed: unknown;
     try {
@@ -136,7 +137,8 @@ export function compareSnapshots(previous: RuleSnapshot | null, current: RuleSna
   const curIds = new Set(current.files.flatMap((f) => f.ruleIds));
   const added = [...curIds].filter((i) => !prevIds.has(i));
   const removed = [...prevIds].filter((i) => !curIds.has(i));
-  const prevHash = new Map(previous.files.map((f) => [f.path, f.sha256]));
+  // A snapshot saved on Windows before rule paths were made portable keys files as `azure\\x.json`; read it as `azure/x.json`.
+  const prevHash = new Map(previous.files.map((f) => [f.path.replace(/\\/g, "/"), f.sha256]));
   const modifiedFiles = current.files.filter((f) => prevHash.get(f.path) !== f.sha256).map((f) => f.path);
   return { changed: previous.checksum !== current.checksum, added, removed, modifiedFiles };
 }

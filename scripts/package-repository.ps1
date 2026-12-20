@@ -6,11 +6,11 @@ $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $root = (Get-Location).Path
 if (Test-Path $Out) { Remove-Item $Out -Force }
-$exclude = @('dist-packages', '\.git(\\|/)', 'node_modules', '(\\|/)dist(\\|/)', '\.tsbuildinfo$', '\.local(\\|/)', '(^|\\|/)\.env$', '(^|\\|/)\.env\.(?!example)', '(\\|/)data(\\|/)', '\.tfstate', '\.terraform(\\|/)', '\.log$', '__pycache__', '\.pyc$', ([regex]::Escape($Out) + '$'))
+$exclude = @('dist-packages', '\.git(\\|/)', 'node_modules', '(\\|/)dist(\\|/)', '\.tsbuildinfo$', '\.local(\\|/)', '(^|\\|/)\.env$', '(^|\\|/)\.env\.(?!example)', '(\\|/)data(\\|/)', '\.tfstate', '\.tfplan$', '\.plan$', '\.tfvars$', '\.terraform(\\|/)', '\.log$', '__pycache__', '\.pyc$', ([regex]::Escape($Out) + '$'))
 $rx = '(' + ($exclude -join ')|(') + ')'
 $files = @(Get-ChildItem -Recurse -File -Force | Where-Object { $_.FullName.Substring($root.Length + 1) -notmatch $rx })
 if ($files.Count -eq 0) { throw "no files selected for packaging" }
-$leaks = @($files | ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace('\', '/') } | Where-Object { $_ -match '^(\.git/|node_modules/|.*/dist/|\.env$)' })
+$leaks = @($files | ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace('\', '/') } | Where-Object { $_ -match '^(\.git/|node_modules/|.*/dist/|\.env$)|\.(tfplan|plan|tfvars|tfstate)$' })
 if ($leaks.Count -gt 0) { throw "excluded path would leak into the archive: $($leaks -join ', ')" }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::Open((Join-Path $root $Out), [System.IO.Compression.ZipArchiveMode]::Create)

@@ -38,7 +38,10 @@ test("commit requires data-cutover approval", async () => {
 test("addResources refuses a principal without the controlled-execution level and makes no call", async () => {
   const seen: string[] = [];
   const counting = (async (url: string, init?: RequestInit) => { seen.push(`${init?.method ?? "GET"} ${url}`); return new Response("{}", { status: 200 }); }) as unknown as typeof fetch;
-  const mover = new ResourceMoverClient(new StaticTokenCredential(), counting);
+  let tokens = 0;
+  const credential = new StaticTokenCredential();
+  const countingCredential = { ...credential, kind: credential.kind, getToken: async () => { tokens += 1; return credential.getToken(); } } as unknown as StaticTokenCredential;
+  const mover = new ResourceMoverClient(countingCredential, counting);
   const rg = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-target";
   const ids = ["/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-src/providers/Microsoft.Compute/virtualMachines/vm1"];
   const planner: Principal = { id: "e", edition: "enterprise", grantedLevel: "planning", approvals: new Set(["role-assignment:mc1"]) };
@@ -49,10 +52,12 @@ test("addResources refuses a principal without the controlled-execution level an
   assert.equal(seen.length, 0);
   assert.equal((await mover.addResources(demoPrincipal("d"), col, ids, rg))[0].accepted, false);
   assert.equal(seen.length, 0);
+  assert.equal(tokens, 0, "a refused call must not fetch an ARM token either");
   const operator: Principal = { ...planner, grantedLevel: "controlled-execution" };
   const added = await mover.addResources(operator, col, ids, rg);
   assert.equal(added[0].accepted, true);
   assert.equal(seen.length, 1);
+  assert.ok(tokens >= 1);
   assert.ok(seen[0].startsWith("PUT ") && seen[0].includes("/moveCollections/mc1/moveResources/vm1"));
 });
 
