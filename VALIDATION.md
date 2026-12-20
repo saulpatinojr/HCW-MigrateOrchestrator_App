@@ -342,7 +342,7 @@ These are the checks that still need a machine with Docker, Terraform or an Azur
 3. Packaging: `pwsh -File scripts/package-repository.ps1` (or `bash scripts/package-repository.sh`); `pwsh -Command "Invoke-ScriptAnalyzer <bundle>/scripts/powershell/Invoke-ArmMove.ps1"` on a generated bundle.
 4. Rules: verify every rule URL and support state, then `npm run rules:validate`, `amo rules report` and `amo rules snapshot`.
 5. Repository settings: actions are pinned by commit and the main branch and release tags are protected (rulesets created 2026-10-24 by the `repository-admin` workflow); base images are pinned by digest (ticket #49, 2026-10-24).
-6. Seed the GitHub Copilot review handshake PRs listed in `docs/governance/github-copilot-code-reviewer-pack-VALIDATION_REPORT.md`.
+6. Seed the GitHub Copilot review handshake PRs listed in the review pack's validation report, now on the HCW documentation site: https://docs.hybridcloudworks.com/apps/migrate-orchestrator/history/review-pack-validation-report/.
 
 ## Learn report: reviewed disagreements and doubly quoted tables (2026-11-23)
 
