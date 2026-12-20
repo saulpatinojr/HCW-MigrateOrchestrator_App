@@ -13,8 +13,11 @@ data/
 *.tfstate
 *.tfstate.*
 *.tfplan
+# `terraform plan -out appliance.plan` (docs/deployment/enterprise.md) writes a saved plan under this name.
+*.plan
 .terraform/
 *.tfvars
+*.tfvars.json
 !*.tfvars.example
 dist-sea/
 test-results/

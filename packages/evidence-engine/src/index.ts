@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { join, relative, dirname } from "node:path";
+import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateRule, type MigrationRule, type RuleSnapshot, type ValidationIssue } from "@amo/domain";
+import { portableRulePath } from "./rule-path.js";
 
 export interface LoadedRules {
   rules: MigrationRule[];
@@ -34,7 +35,7 @@ export function listRuleFiles(rulesDir: string): string[] {
 
 /** Load, validate and snapshot the rule corpus from disk. Organizational overlays load last and win by precedence. */
 export function loadRules(rulesDir: string, today: Date = new Date()): LoadedRules {
-  return loadRulesFromContents(listRuleFiles(rulesDir).map((file) => ({ path: relative(rulesDir, file), content: readFileSync(file, "utf8") })), today);
+  return loadRulesFromContents(listRuleFiles(rulesDir).map((file) => ({ path: portableRulePath(rulesDir, file), content: readFileSync(file, "utf8") })), today);
 }
 
 /** Same as loadRules but from in-memory contents (single-executable CLI embeds the corpus as an asset; ADR-0024). */
@@ -44,7 +45,8 @@ export function loadRulesFromContents(inputs: Array<{ path: string; content: str
   const files: RuleSnapshot["files"] = [];
   const seen = new Map<string, string>();
   const duplicates: string[] = [];
-  const ordered = [...inputs].sort((a, b) => (a.path.startsWith("organization") ? 1 : 0) - (b.path.startsWith("organization") ? 1 : 0) || a.path.localeCompare(b.path));
+  // Rule paths are keys in the snapshot: one spelling on every OS, whoever built the inputs (disk, the CLI asset, a test).
+  const ordered = inputs.map((i) => ({ ...i, path: i.path.replace(/\\/g, "/") })).sort((a, b) => (a.path.startsWith("organization") ? 1 : 0) - (b.path.startsWith("organization") ? 1 : 0) || a.path.localeCompare(b.path));
   for (const { path: file, content: raw } of ordered) {
     let parsed: unknown;
     try {
@@ -135,8 +137,9 @@ export function compareSnapshots(previous: RuleSnapshot | null, current: RuleSna
   const curIds = new Set(current.files.flatMap((f) => f.ruleIds));
   const added = [...curIds].filter((i) => !prevIds.has(i));
   const removed = [...prevIds].filter((i) => !curIds.has(i));
-  const prevHash = new Map(previous.files.map((f) => [f.path, f.sha256]));
-  const modifiedFiles = current.files.filter((f) => prevHash.get(f.path) !== f.sha256).map((f) => f.path);
+  // A snapshot saved on Windows before rule paths were made portable keys files as `azure\\x.json`; read it as `azure/x.json`.
+  const prevHash = new Map(previous.files.map((f) => [f.path.replace(/\\/g, "/"), f.sha256]));
+  const modifiedFiles = current.files.filter((f) => prevHash.get(f.path.replace(/\\/g, "/")) !== f.sha256).map((f) => f.path);
   return { changed: previous.checksum !== current.checksum, added, removed, modifiedFiles };
 }
 

@@ -18,10 +18,10 @@
   ],
   "scripts": {
     "build": "tsc -b tsconfig.build.json && node scripts/assemble-packages.mjs",
-    "clean": "rm -rf packages/*/dist apps/*/dist packages/*/*.tsbuildinfo apps/*/*.tsbuildinfo dist-packages",
+    "clean": "node -e \"const fs=require('fs'),p=require('path');function rm(x){fs.rmSync(x,{recursive:true,force:true})}for(const r of ['packages','apps']){if(!fs.existsSync(r))continue;for(const d of fs.readdirSync(r)){const w=p.join(r,d);if(!fs.statSync(w).isDirectory())continue;rm(p.join(w,'dist'));for(const f of fs.readdirSync(w))if(f.endsWith('.tsbuildinfo'))rm(p.join(w,f))}}rm('dist-packages')\"",
     "test": "npm run build && node --test \"packages/*/dist/**/*.test.js\" \"apps/*/dist/**/*.test.js\" \"tests/**/*.test.mjs\"",
     "test:only": "node --test \"packages/*/dist/**/*.test.js\" \"apps/*/dist/**/*.test.js\" \"tests/**/*.test.mjs\"",
-    "typecheck": "tsc -b tsconfig.build.json --dry",
+    "typecheck": "tsc -b tsconfig.build.json && tsc -p apps/appliance-web/tsconfig.json",
     "rules:validate": "node apps/cli/dist/main.js rules validate",
     "rules:report": "node apps/cli/dist/main.js rules report",
     "assess:sample": "node apps/cli/dist/main.js assess --csv samples/resources-csv/sample-resources.csv --out ./.local/assessment-output --region westus3",
