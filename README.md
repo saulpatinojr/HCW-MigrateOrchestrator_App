@@ -1,172 +1,232 @@
-# Azure Migration Orchestrator
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="MigrateOrchestrator by Hybrid Cloud Works: for every Azure resource, how it moves, what to check first, and the evidence behind the answer. The art shows resources moving from a source estate to a destination in three waves, with one left for validation." width="100%">
+</p>
 
-**Appliance and migration intelligence core — the upstream product.**
+<p align="center">
+  <a href="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/ci.yml"><img src="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/ci.yml/badge.svg" alt="ci workflow status"></a>
+  <a href="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/security.yml"><img src="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/security.yml/badge.svg" alt="security workflow status"></a>
+  <a href="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases"><img src="https://img.shields.io/github/v/release/saulpatinojr/HCW-MigrateOrchestrator_App?label=release&color=8B5CF6" alt="latest release"></a>
+  <a href="https://docs.hybridcloudworks.com/apps/migrate-orchestrator/decisions/0029-node-26-runtime-floor/"><img src="https://img.shields.io/badge/node-%3E%3D26-339933?logo=node.js&logoColor=white" alt="Node 26 or newer"></a>
+  <a href="https://hub.docker.com/r/hybridcloudworks/img-mo-appliance-app"><img src="https://img.shields.io/badge/docker.io-hybridcloudworks%2Fimg--mo--appliance--app-2496ED?logo=docker&logoColor=white" alt="appliance image on Docker Hub"></a>
+  <a href="https://www.bestpractices.dev/projects/17019"><img src="https://www.bestpractices.dev/projects/17019/badge" alt="OpenSSF Best Practices"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/saulpatinojr/HCW-MigrateOrchestrator_App" alt="MIT license"></a>
+</p>
 
-[![ci](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/ci.yml/badge.svg)](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/ci.yml)
-[![security](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/security.yml/badge.svg)](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/security.yml)
-[![release](https://img.shields.io/github/v/release/saulpatinojr/HCW-MigrateOrchestrator_App?label=release)](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases)
-[![node](https://img.shields.io/badge/node-%3E%3D26-339933?logo=node.js&logoColor=white)](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/decisions/0029-node-26-runtime-floor/)
-[![packages](https://img.shields.io/badge/packages-migration--core%20%C2%B7%20migration--ui%20as%20release%20assets-6f42c1?logo=github)](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases/latest)
-[![live](https://img.shields.io/website?url=https%3A%2F%2Fmigration.lab.hybridcloudworks.com%2Fapi%2Fhealth&label=try%20it%20at%20%2Ftools%2Fmigration&up_message=live&down_message=down)](https://hybridcloudworks.com/tools/migration)
-[![docker hub](https://img.shields.io/badge/docker.io-hybridcloudworks%2Fimg--mo--appliance--app-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/hybridcloudworks/img-mo-appliance-app)
-[![license](https://img.shields.io/github/license/saulpatinojr/HCW-MigrateOrchestrator_App)](LICENSE)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17019/badge)](https://www.bestpractices.dev/projects/17019)
-[![downstream](https://img.shields.io/badge/downstream-HCW--MigrateOrchestrator__AddOn-6f42c1?logo=github)](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn)
+I plan Azure migrations for a living, and for years every plan started the same way: an inventory exported from the
+portal, a spreadsheet, and a day of reading Microsoft Learn move-support pages one resource type at a time. I built
+MigrateOrchestrator to do that reading for me, keep the sources next to every answer, and say plainly when an export
+alone is not enough to know.
 
-**New here?** Give it an inventory of an Azure environment and it tells you, resource by resource, how each one can be
-moved and what to watch out for, with the evidence behind every answer. You can try that today without installing
-anything: [hybridcloudworks.com/tools/migration](https://hybridcloudworks.com/tools/migration) takes the CSV the Azure
-portal exports and shows the plan. This repository is the full product behind it, for teams that want the same
-answers from a live, signed-in view of their own estate.
+Give it an inventory of an Azure estate and it answers, resource by resource, **how it moves**: a native move, an
+orchestrated migration, recreate and migrate the data, recreate only, or retain, retire, replace, redesign. Each answer
+carries the evidence and the rule versions behind it, what information is missing, a confidence band, prerequisites,
+risks, validation and rollback steps, and generated Terraform, PowerShell, Azure CLI scaffolding and runbooks. When the
+evidence is not there, the answer is `unknown-requires-validation`, never a guess.
 
-For every Azure resource in an estate, the engine answers *how it moves*: ARM move, Resource Mover, Azure Migrate or another
-service, ASR (DR only), a database or data mechanism, recreate the infrastructure, migrate the data separately, rebuild
-identity / network / DNS / configuration — or retain, retire, replace, redesign, escalate. Each answer carries evidence,
-missing information, a confidence band, prerequisites, risks, validation and rollback steps, and generated Terraform,
-PowerShell, CLI and runbooks. "Unsupported" is never the final answer.
+> [!TIP]
+> **Try it without installing anything.** The lab edition at
+> [hybridcloudworks.com/tools/migration](https://hybridcloudworks.com/tools/migration) takes the CSV the Azure portal
+> exports and shows the plan. It runs this engine, cannot reach Azure, and keeps nothing after two hours. Its
+> documentation is the [lab edition page](https://docs.hybridcloudworks.com/addons/migrate-orchestrator/).
 
-This repository holds the **appliance** — authenticated, read-only-by-default assessment of real Azure estates with
-approval-gated planning — together with the engine it is built on: taxonomy, versioned Microsoft-Learn-sourced rules,
-classification, 19 bounded agents and a Safety Agent, report and infrastructure generators, the `amo` CLI and the React
-explorer components. It builds and runs on its own.
-
-Who can use the appliance: every call except the health and agent-list routes needs a valid Microsoft Entra token **that
-carries an app role** (`Migration.Read`, `Migration.Plan`, `Migration.Execute` or `Migration.Execute.Destructive`; the lowest, `Migration.Read`, is assess only). A valid token with no
-role, or an unknown one, is answered with 403; there is no default access for a signed-in user. Terraform also turns on
-"assignment required" for the Entra application as a first layer (the role check in the API is the authoritative control). See
-[the appliance deployment guide](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/appliance-deployment/) (sections 2 and 2d) and ADR-0031 and ADR-0032. **The Terraform has been applied to one sandbox subscription (first on 2026-10-26, again on 2026-10-27 to move to the `v0.4.1` image), not to production:** on 2026-10-27 the environment and the database server were up and the API answered over 443 with no restarts when checked; no signed-in call has been tested (section 5 of that guide). The sandbox was deleted on 2026-10-27 after these checks, so they cannot be repeated against it. The Container Apps environment is a workload-profile environment, [issue 82](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/issues/82).
-
-> **Status:** reference implementation, not production. Sign-in, Resource Graph and Resource Mover are implemented against
-> REST with fakes in tests; none of them has been run against a live tenant (the only live check so far is one sandbox deployment of the Terraform, which made no signed-in call). Every limitation is recorded in
+> [!IMPORTANT]
+> **Status: reference implementation, not production.** Sign-in, Resource Graph and Resource Mover are implemented
+> against the REST APIs and tested with fakes; none has run against a live tenant. Every limitation is recorded in
 > [`VALIDATION.md`](VALIDATION.md).
 
-## The two repositories
+## What is in this repository
+
+| Piece | What it does | Where |
+|---|---|---|
+| **Migration intelligence core** | Taxonomy, hardened `resources.csv` parser, evidence engine, classification with confidence and reason codes, dependency mapping, wave planning, report and infrastructure generators | `packages/*` |
+| **Rule corpus** | 35 versioned, checksummed rules: 34 Azure resource types across 14 provider files, plus one organisation standard. Each Azure rule cites its Microsoft Learn sources with a retrieval date and has a review date | [`rules/`](rules) |
+| **19 bounded agents** | Intake, discovery, dependencies, evidence, classification, landing zone, IaC, data, DR, waves, validation, security, report and others, run in order by one orchestrator. The **Safety Agent** always runs last, and the **Human Approval Gate** denies by default | `packages/agents` |
+| **`amo` CLI** | `amo assess` over a CSV, and `amo rules validate \| report \| snapshot \| coverage` | `apps/cli` |
+| **Explorer UI components** | The React upload, questionnaire, progress, decision table, wave plan and generated-files views | `packages/ui` |
+| **Azure appliance** | Signed-in, read-only-by-default assessment of a real estate, with approval-gated planning and execution | `apps/appliance-*`, `apps/worker`, [`infrastructure/`](infrastructure/README.md) |
+
+## How an assessment runs
 
 ```mermaid
 flowchart LR
-  subgraph App["saulpatinojr/HCW-MigrateOrchestrator_App — upstream product"]
-    E[Engine packages<br/>domain · rules · classification · agents · generators]
-    U[UI components<br/>packages/ui]
-    C[amo CLI]
-    A[Appliance<br/>Entra · Resource Graph · Resource Mover · API · web · worker]
-    E --> A
-    U --> A
-  end
-  subgraph Addon["saulpatinojr/HCW-MigrateOrchestrator_AddOn — downstream web-front edition"]
-    L[CSV lab API]
-    H[Pane app apps/lab-web + Playwright e2e]
-  end
-  W["hybridcloudworks.com /tools/migration (pane)"]
-  E -- "@hybridcloudworks/migration-core" --> L
-  U -- "@hybridcloudworks/migration-ui" --> H
-  A -- "appliance image (Docker Hub, by digest)" --> AZ[(Azure Container App)]
-  C -- "release binaries + checksums" --> R[(GitHub Releases)]
-  L -- "lab image (Docker Hub, by digest)" --> V[(lab host)]
-  W -- "sandboxed frame, same-origin /api/*" --> L
-  App -. "release tag → core-update PR<br/>compatible = addon tests + e2e pass" .-> Addon
+  IN["Inventory<br/>CSV export, or Resource Graph<br/>(appliance, signed in)"] --> ING["Ingest and normalise<br/>reject unsafe input"]
+  ING --> DEP["Map dependencies"]
+  RULES[("Rule corpus<br/>Microsoft Learn sources")] --> CLS
+  DEP --> CLS["Classify each resource<br/>disposition · confidence · risks"]
+  CLS --> PLAN["Landing zone · waves<br/>validation · DR · security"]
+  PLAN --> GEN["Generate<br/>reports · Terraform · scripts · runbooks"]
+  GEN --> SAFE{"Safety Agent<br/>runs last"}
+  SAFE -->|"no critical finding"| OUT["Output bundle<br/>labelled and hashed"]
+  SAFE -->|"critical finding"| FAIL["Assessment fails"]
 ```
 
-| Repository | Role | Publishes |
-|---|---|---|
-| **`HCW-MigrateOrchestrator_App`** (this one) | Upstream: engine, rules, CLI, UI components, appliance. Freestanding. | `@hybridcloudworks/migration-core`, `@hybridcloudworks/migration-ui`, CLI binaries, appliance image |
-| [`HCW-MigrateOrchestrator_AddOn`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn) | Downstream: the slim web-front edition — CSV lab API and the pane framed at hybridcloudworks.com/tools/migration. Freestanding in deployment; depends on the two package tarballs attached to this repository's GitHub Release of each `v*` tag, pinned by URL and integrity hash and adopted through its `core-update` workflow. | Lab image |
+Deterministic rules decide; language models never do. Infrastructure, configuration, identity and data are decided as
+separate dimensions, because a resource that moves with ARM can still need its data migrated and its identity rebuilt.
+Azure Site Recovery is never offered as a default migration path: migration and disaster recovery are kept apart.
 
-**Updates flow downstream.** Every release here is picked up by the addon's `core-update` workflow, which installs the
-release's package tarballs, runs the addon's unit tests and browser e2e, and opens a pull request bumping the pin labelled
-`compatible` or `needs-adaptation`. Nothing is ever consumed from `main`. The Azure clients never leave this repository,
-so the addon is technically unable to reach Azure. Decision records: [ADR-0028](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/decisions/0028-appliance-upstream-web-front-downstream/),
-[ADR-0008](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/decisions/0008-hard-edition-boundary-the-demo-cannot-construct-an-azure-provider/).
+### The confidence cap for inventory-only runs
+
+A portal export says what exists, not how it is configured. So a conclusion drawn from a CSV alone (an unauthenticated
+run) is capped at a confidence of **0.74**, one step below the **0.75** where the "high" band starts. The rationale
+records the cap on each decision, and only the signed-in appliance, reading the estate itself, can reach "high".
+
+## The appliance: signed in, read-only by default
+
+The appliance reads a client's own Azure scope through Resource Graph and gates every change behind roles and approvals.
+
+- **Every call needs a Microsoft Entra token with an app role.** The API checks the RS256 signature against the
+  tenant's published keys, then the issuer, audience, tenant, expiry and not-before, with no external JWT library. A
+  valid token with no `Migration.*` role, or an unknown one, gets a 403. Only the health and agent-list routes are open.
+- **Roles map to execution levels**, and higher levels include lower ones:
+
+  | App role | Level it grants | What that allows |
+  |---|---|---|
+  | `Migration.Read` | discovery | Assess only |
+  | `Migration.Plan` | planning | Plans and generated artifacts |
+  | `Migration.Execute` | controlled execution | Gated Resource Mover operations, with a recorded approval |
+  | `Migration.Execute.Destructive` | destructive execution | Source deletion and irreversible operations, with a recorded approval |
+
+- **Approvals follow a two-person rule.** An approval you recorded yourself does not count for your own move or
+  cutover. A lab or single-operator appliance can switch that off with `AMO_ALLOW_SELF_APPROVAL=true`; it is off by
+  default and the Terraform here never sets it.
+- **No client secrets.** Identity is a managed identity, workload identity federation or the signed-in CLI. Any
+  `AMO_*` or `AZURE_*` variable ending in `CLIENT_SECRET` or `PASSWORD`, `AZURE_CLIENT_CERTIFICATE_PATH` or
+  `AZURE_USERNAME` stops the appliance at startup.
+
+The appliance runs on Azure Container Apps with a user-assigned managed identity and a private PostgreSQL Flexible
+Server; the Terraform is in [`infrastructure/terraform/appliance-azure`](infrastructure/terraform/appliance-azure) and the
+steps are in the [appliance deployment guide](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/appliance-deployment/).
+It has been applied to one sandbox subscription, never to production, and no signed-in call has been tested yet.
+
+## Two editions, one engine
+
+```mermaid
+flowchart LR
+  subgraph App["HCW-MigrateOrchestrator_App (this repository)"]
+    CORE["Engine and rules"]
+    UI["Explorer UI components"]
+    AZ["Azure clients<br/>never published"]
+    APP["Appliance"]
+    CORE --> APP
+    UI --> APP
+    AZ --> APP
+  end
+  subgraph Lab["HCW-MigrateOrchestrator_AddOn (lab edition)"]
+    LAB["CSV lab API and pane"]
+  end
+  CORE -- "@hybridcloudworks/migration-core" --> LAB
+  UI -- "@hybridcloudworks/migration-ui" --> LAB
+  LAB --> SITE["hybridcloudworks.com/tools/migration"]
+```
+
+Each `v*` release attaches two packages to its GitHub Release, **`@hybridcloudworks/migration-core`** and
+**`@hybridcloudworks/migration-ui`**, built by [`scripts/assemble-packages.mjs`](scripts/assemble-packages.mjs). The
+[lab edition](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn) pins both by URL and integrity hash and
+adopts each new release through a pull request that runs its own tests first. The Azure clients (`azure-auth`,
+`azure-arm`, `azure-execution`) are never published, so the lab edition has no code that could reach Azure;
+[`tests/security/appliance-boundary.test.mjs`](tests/security/appliance-boundary.test.mjs) and
+[`tests/packaging/`](tests/packaging) hold that line.
 
 ## Quick start
 
-Requires Node 26 or newer ([ADR-0029](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/decisions/0029-node-26-runtime-floor/)) or the devcontainer. Check yours first with `node --version`; it must print `v26` or higher. The repository's `.npmrc` sets `engine-strict=true`, so `npm ci` on an older Node stops with an "Unsupported engine" error instead of carrying on.
+You need Node 26 or newer (`node --version` should print `v26` or higher), or the devcontainer. The repository's
+`.npmrc` sets `engine-strict=true`, so `npm ci` on an older Node stops with an "Unsupported engine" error.
 
 ```bash
-npm ci && npm test                       # build, assemble the publishable packages, run the tests
-npm run rules:validate                   # 35 rules, checksummed snapshot
-npm run packages:verify                  # pack both packages and exercise them from an empty consumer project
-node apps/cli/dist/main.js assess --csv samples/resources-csv/sample-resources.csv --out ./out --region westus3 --zip
-npm run web:build                        # appliance web UI (Vite + React + MSAL)
+npm ci && npm test            # build, assemble both packages, run the tests
+npm run rules:validate        # 35 rules; snapshot and checksum
+npm run assess:sample         # assess the synthetic sample into .local/assessment-output
+npm run packages:verify       # pack both packages and use them from an empty project
+```
+
+The same in PowerShell:
+
+```powershell
+npm ci; npm test; npm run rules:validate; npm run assess:sample
+```
+
+The sample, [`samples/resources-csv/sample-resources.csv`](samples/resources-csv/sample-resources.csv), is fictional:
+subscription `00000000-0000-0000-0000-000000000001` and `hcw-sample-*` names only. To assess your own export and get a
+zip of the bundle:
+
+```bash
+node apps/cli/dist/main.js assess --csv inventory.csv --out ./out --region westus3 --zip
+```
+
+No Node at run time? Each release also attaches `amo-linux-x64`, `amo-darwin-arm64` and `amo-windows-x64.exe` with
+their `SHA256SUMS-*.txt` on the [latest release](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases/latest).
+
+<details>
+<summary><strong>Run the appliance locally</strong></summary>
+
+```bash
+npm run web:build                                       # appliance web UI (Vite, React, MSAL)
 docker compose -f docker-compose.appliance.yml up --build
 ```
 
-PowerShell: `npm ci; npm test; npm run rules:validate; node apps/cli/dist/main.js assess --csv samples/resources-csv/sample-resources.csv --out .\out --region westus3 --zip`
+</details>
 
-No Node at run time: download `amo-linux-x64`, `amo-darwin-arm64` or `amo-windows-x64.exe` and its `SHA256SUMS-*.txt` from
-the [latest release](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases/latest), then
-`./amo-linux-x64 assess --csv inventory.csv --out ./out --region westus3`.
+<details>
+<summary><strong>Releases and artifacts</strong></summary>
 
-## Repository map
-
-| Path | What |
-|---|---|
-| `packages/domain` · `contracts` · `csv-ingestion` · `evidence-engine` · [`rules/`](rules) | Taxonomy, API contracts, hardened `resources.csv` parser, versioned and checksummed rules with Microsoft Learn provenance |
-| `packages/classification-engine` · `agents` · `{report,terraform,runbook,artifact}-*` | Decisions, confidence, waves; orchestrator and Safety Agent; the output bundle |
-| `packages/authorization` · `workspace-provider` · `observability` · `azure-discovery` | Levels and approval gate, Coder abstraction, redacted logging, the `DiscoveryProvider` **interface** |
-| `packages/ui` | The explorer components, published as `@hybridcloudworks/migration-ui` |
-| `packages/azure-auth` · `azure-arm` · `azure-execution` | Entra token validation and credentials, Resource Graph / ARM validate-move / scope clients, gated Resource Mover. **Never published** |
-| `apps/cli` · `apps/appliance-api` · `apps/appliance-web` · `apps/worker` | Entry points |
-| `scripts/assemble-packages.mjs` → `dist-packages/` | Builds the two npm packages from the workspaces (part of `npm run build`) |
-| [`infrastructure/`](infrastructure/README.md) | Appliance Dockerfile and Container Apps Terraform |
-| [`REQUIREMENTS.md`](REQUIREMENTS.md), [`WORKING-PLAN.md`](WORKING-PLAN.md), [`VALIDATION.md`](VALIDATION.md) | Requirement ledger and traceability matrix (read by tests), the phased plan, and what was run and what was not. The long-form documentation (architecture, agents, rules, deployment, release runbooks and the decision records shared with the AddOn) is on the [HCW documentation site](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/); this repository has no `docs/` folder |
-
-## Releases and artifacts
-
-A `v*` tag publishes the CLI binaries and the two packages, only after the checks pass. The appliance image is the one
-artifact that does **not** ship with every tag; the next section says exactly which tags have one.
+A `v*` tag publishes the CLI binaries and the two packages, only after the checks pass. The GitHub Release is created
+as a draft and made public only after its files and their attestations are checked.
 
 | Artifact | Where | Gate |
 |---|---|---|
-| Appliance image | `docker.io/hybridcloudworks/img-mo-appliance-app` | Built locally, scanned (Trivy, HIGH/CRITICAL fixed), then pushed through the Docker OIDC connection with provenance and SBOM ([Docker Hub image publishing](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/docker-hub/)). Deploy by digest, never by tag. **Only for a tag pushed while the repository variable `DOCKERHUB_ENABLED` is `true`** (see "Which tags have an appliance image"). Terraform refuses any `image_ref` that is not an exact digest |
-| CLI binaries | GitHub Releases, three platforms, with `SHA256SUMS-*.txt`, signed build provenance (also attached to the release as `amo-<version>.intoto.jsonl`, ADR-0035) and a signed CycloneDX SBOM (`amo-cli-<version>.cdx.json`) | Each binary smoke-tested (`rules validate` + a sample `assess`) |
-| `@hybridcloudworks/migration-core`, `@hybridcloudworks/migration-ui` | GitHub Release assets (`hybridcloudworks-migration-{core,ui}-<version>.tgz`) with signed build provenance and a signed CycloneDX SBOM (`hybridcloudworks-migration-packages-<version>.cdx.json`); the downstream edition pins them by URL and hash. npm publishing is optional ([npm publishing](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/npm-publishing/)) | Clean-consumer gate (`npm run packages:verify`) against the packed tarballs before release and again against the released tarballs |
+| CLI binaries | GitHub Releases, three platforms, with `SHA256SUMS-*.txt`, signed build provenance (`amo-<version>.intoto.jsonl`) and a signed CycloneDX SBOM | Each binary smoke-tested (`rules validate` and a sample `assess`) |
+| `@hybridcloudworks/migration-core`, `@hybridcloudworks/migration-ui` | GitHub Release assets (`hybridcloudworks-migration-{core,ui}-<version>.tgz`) with signed provenance and SBOM | Clean-consumer gate (`npm run packages:verify`) before and after release |
+| Appliance image | `docker.io/hybridcloudworks/img-mo-appliance-app`, scanned, with provenance and SBOM | Only for a tag pushed while the repository variable `DOCKERHUB_ENABLED` is `true`. Deploy by digest; Terraform refuses anything else |
 
-The GitHub Release is created by one job, as a draft, and made public only after the files and their attestations have been checked; the tag, the package version and `main` must agree before the release workflow builds anything. The release, npm and image workflows start from the same tag and run independently of each other (npm can publish even if the release run fails), each with its own version check first. How to rehearse a release without publishing, how to cut one and what to do when a step fails: [the release runbook](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/release/) (design: ADR-0034).
+Tags with an appliance image, read from Docker Hub on 2026-12-18:
 
-### Which tags have an appliance image
-
-An image exists for a `v*` tag only if the `publish-images` workflow ran (not "skipped") for that tag. It runs only when the
-repository variable `DOCKERHUB_ENABLED` is `true` when the tag is pushed; with it unset the job is skipped, not failed.
-State on 2026-12-18, read from Docker Hub's tag records (ticket #42, closed):
-
-| Tag | Appliance image on Docker Hub |
+| Tag | Appliance image |
 |---|---|
-| `v0.2.0`, `v0.2.1` | None. These were pushed to GitHub Container Registry, before the move to Docker Hub on 2026-10-10 ([Docker Hub image publishing](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/docker-hub/)) |
-| `v0.3.0`, `v0.3.1` | None. `publish-images` was skipped for both because the variable was not set (the tags exist and cannot be changed) |
-| `v0.4.0` | Yes: `docker.io/hybridcloudworks/img-mo-appliance-app@sha256:b93797b971a013cef83e8f7db5a0f8aa6f3fadbec2805c26674ca280b20a2cea`. **Do not deploy it to Azure:** it cannot start against an Azure database (fixed in `v0.4.1`) |
-| `v0.4.1` | Yes: `docker.io/hybridcloudworks/img-mo-appliance-app@sha256:38a8b58436fe75d195119b3e085e0251c8891df42ba80a4a7dddff769668098d`, built by the `publish-images` run for the tag; its signed build record verifies |
-| `v0.4.3` | Yes: `docker.io/hybridcloudworks/img-mo-appliance-app@sha256:38221486b9c77b44a42afaf654ad590d9ad062b1137d28f7149870751349886b`, pushed on 2026-11-23 by the `publish-images` run for the tag. `v0.4.2` has no image: its tag landed on a commit the release check refused, so nothing was published and the release went out as `v0.4.3` |
+| `v0.2.0`, `v0.2.1` | None (pushed to GitHub Container Registry before the move to Docker Hub) |
+| `v0.3.0`, `v0.3.1` | None (`publish-images` skipped; the variable was not set) |
+| `v0.4.0` | `sha256:b93797b971a013cef83e8f7db5a0f8aa6f3fadbec2805c26674ca280b20a2cea`. Do not deploy it to Azure: it cannot start against an Azure database (fixed in `v0.4.1`) |
+| `v0.4.1` | `sha256:38a8b58436fe75d195119b3e085e0251c8891df42ba80a4a7dddff769668098d` |
+| `v0.4.3` | `sha256:38221486b9c77b44a42afaf654ad590d9ad062b1137d28f7149870751349886b`. `v0.4.2` has none: the release check refused its commit |
 
-To check a tag yourself: open the [publish-images runs](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/publish-images.yml)
-and confirm the run for that tag says "success" and ends with a line `docker.io/hybridcloudworks/img-mo-appliance-app@sha256:...`;
-then check the signature of that exact digest (PowerShell or bash, with the digest from the run summary):
+To check a tag, open the [publish-images runs](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/publish-images.yml),
+confirm the run for it says "success", and verify the digest the run printed (bash or PowerShell):
 
 ```bash
-gh attestation verify oci://docker.io/hybridcloudworks/img-mo-appliance-app@sha256:<digest-from-the-run-summary> --repo saulpatinojr/HCW-MigrateOrchestrator_App
+gh attestation verify oci://docker.io/hybridcloudworks/img-mo-appliance-app@sha256:38221486b9c77b44a42afaf654ad590d9ad062b1137d28f7149870751349886b --repo saulpatinojr/HCW-MigrateOrchestrator_App
 ```
 
-If the run for a tag says "skipped", that tag has no image: use the latest tag that has one, or the owner steps in
-[Docker Hub image publishing](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/docker-hub/).
+How to rehearse and cut a release: the [release runbook](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/release/).
+Image publishing: [Docker Hub image publishing](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/docker-hub/).
+Actions are pinned to commit SHAs and Dependabot keeps them current.
 
-Actions are pinned to commit SHAs; Dependabot keeps them current.
+</details>
 
-## Principles baked into code
+<details>
+<summary><strong>Repository map</strong></summary>
 
-Read-only default · the web-front edition is technically unable to reach Azure · infrastructure, identity, configuration
-and data are decided separately · migration ≠ DR (ASR is never a default migration tool) · unknown stays unknown · low
-evidence never yields high confidence · every output is labelled, hashed and traceable to rule versions · nothing
-generated is "production-ready" until validated · deterministic rules decide; language models never decide.
+| Path | What |
+|---|---|
+| `packages/domain` · `contracts` · `csv-ingestion` · `evidence-engine` · [`rules/`](rules) | Taxonomy, API contracts, the `resources.csv` parser, versioned rules with Microsoft Learn provenance |
+| `packages/classification-engine` · `agents` · `{report,terraform,runbook,artifact}-*` | Decisions, confidence, waves; the orchestrator and Safety Agent; the output bundle |
+| `packages/authorization` · `workspace-provider` · `observability` · `azure-discovery` | Levels and the approval gate, workspace abstraction, redacted logging, the `DiscoveryProvider` interface |
+| `packages/ui` | The explorer components, published as `@hybridcloudworks/migration-ui` |
+| `packages/azure-auth` · `azure-arm` · `azure-execution` | Entra token validation and credentials, Resource Graph and ARM clients, gated Resource Mover. Never published |
+| `apps/cli` · `apps/appliance-api` · `apps/appliance-web` · `apps/worker` | Entry points |
+| [`infrastructure/`](infrastructure/README.md) | Appliance Dockerfile and Container Apps Terraform |
+| [`REQUIREMENTS.md`](REQUIREMENTS.md) · [`WORKING-PLAN.md`](WORKING-PLAN.md) · [`VALIDATION.md`](VALIDATION.md) | Requirement ledger and traceability matrix (read by tests), the phased plan, what was run and what was not |
+
+</details>
 
 ## Documentation
 
-The long-form documentation lives on the HCW documentation site, at
-<https://docs.hybridcloudworks.com/apps/migrate-orchestrator/>: the architecture, the editions, the 19 migration agents,
-how rules are written and which resource types they cover, the appliance deployment guide, the release runbooks, the
-owner's decision log and the numbered decision records (ADRs) shared with the AddOn. It is written in the
-`docs/apps/migrate-orchestrator/` folder of the website repository
-[saulpatinojr/HCW-HybridCloudWorks](https://github.com/saulpatinojr/HCW-HybridCloudWorks) (owner decision 2026-12-20:
-the wiki is retired, and `docs/` here is not for documentation). This repository keeps no `docs/` folder;
-`scripts/check-docs-location.mjs`, run by `npm test`, fails if Markdown comes back under one.
+The full documentation is on the HCW documentation site at
+**[docs.hybridcloudworks.com/apps/migrate-orchestrator](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/)**:
+architecture, the editions, the [agents](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/agents/), how rules
+are written and [which resource types they cover](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/rules-coverage/),
+the appliance deployment guide, the release runbooks and the decision records shared with the lab edition. The lab
+edition has its own section: [docs.hybridcloudworks.com/addons/migrate-orchestrator](https://docs.hybridcloudworks.com/addons/migrate-orchestrator/).
+This repository keeps no `docs/` folder; `scripts/check-docs-location.mjs`, run by `npm test`, fails if documentation
+comes back under one.
 
 ## Contributing, security, license
 
