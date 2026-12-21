@@ -3,7 +3,7 @@
 // The parser reads a page fetched from the internet every week, so it must never throw or hang on whatever it is given.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { SUPPORT_STATES } from "@amo/domain";
 import { parseLearnMoveSupport, normalizeLearnCell, learnLinkToUrl, diffRulesAgainstMatrix, loadRules, defaultRulesDir, type LearnMatrixRow } from "./index.js";
 
@@ -44,8 +44,8 @@ const checkRows = (rows: LearnMatrixRow[]): void => {
   }
 };
 
-test("the page generator reaches rows, guidance and disagreements (so the properties below are not empty)", () => {
-  const pages = fc.sample(pageA, { numRuns: 500, seed: 1 });
+test("the page generator reaches rows, guidance and disagreements (so the properties below are not empty)", async () => {
+  const pages = await fc.sample(pageA, { numRuns: 500, seed: 1 });
   const parsed = pages.map((p) => parseLearnMoveSupport(p));
   const withRows = parsed.filter((r) => r.length > 0).length;
   const withGuidance = parsed.filter((r) => r.some((x) => x.guidance)).length;
@@ -53,27 +53,27 @@ test("the page generator reaches rows, guidance and disagreements (so the proper
   assert.ok(withRows > 150 && withGuidance > 10 && withDiffs > 50, `rows ${withRows}, guidance ${withGuidance}, diffs ${withDiffs} of 500`);
 });
 
-test("property: the parser never throws on arbitrary text, and every row it returns is well formed", () => {
-  fc.assert(fc.property(fc.string({ unit: "binary", maxLength: 2000 }), (text) => { checkRows(parseLearnMoveSupport(text)); }));
+test("property: the parser never throws on arbitrary text, and every row it returns is well formed", async () => {
+  await fc.assert(fc.property(fc.string({ unit: "binary", maxLength: 2000 }), (text) => { checkRows(parseLearnMoveSupport(text)); }));
 });
 
-test("property: the parser never throws on a page-shaped text, and every row it returns is well formed", () => {
-  fc.assert(fc.property(pageA, (text) => { checkRows(parseLearnMoveSupport(text)); }), { numRuns: 500 });
+test("property: the parser never throws on a page-shaped text, and every row it returns is well formed", async () => {
+  await fc.assert(fc.property(pageA, (text) => { checkRows(parseLearnMoveSupport(text)); }), { numRuns: 500 });
 });
 
-test("property: every Learn cell normalises to a known support state", () => {
-  fc.assert(fc.property(fc.oneof(cellA, fc.string({ unit: "binary", maxLength: 300 })), (cell) => { assert.ok(STATES.has(normalizeLearnCell(cell))); }));
+test("property: every Learn cell normalises to a known support state", async () => {
+  await fc.assert(fc.property(fc.oneof(cellA, fc.string({ unit: "binary", maxLength: 300 })), (cell) => { assert.ok(STATES.has(normalizeLearnCell(cell))); }));
 });
 
-test("property: a link becomes a learn.microsoft.com address or nothing, and never throws", () => {
-  fc.assert(fc.property(fc.oneof(hrefA, fc.string({ maxLength: 80 })), (h) => {
+test("property: a link becomes a learn.microsoft.com address or nothing, and never throws", async () => {
+  await fc.assert(fc.property(fc.oneof(hrefA, fc.string({ maxLength: 80 })), (h) => {
     const url = learnLinkToUrl(h);
     if (url !== undefined) assert.ok(url.startsWith(LEARN), `${h} -> ${url}`);
   }), { numRuns: 300 });
 });
 
-test("property: a guidance note with any link never breaks the parse, and only a Learn link counts as guidance", () => {
-  fc.assert(fc.property(hrefA, (h) => {
+test("property: a guidance note with any link never breaks the parse, and only a Learn link counts as guidance", async () => {
+  await fc.assert(fc.property(hrefA, (h) => {
     const rows = parseLearnMoveSupport(`## Microsoft.X\n\n> [!IMPORTANT]\n> See [move guidance](${h}) to learn more.\n\n| Resource type | Resource group | Subscription | Region move |\n| --- | --- | --- | --- |\n| things | Yes | Yes | No |\n`);
     assert.equal(rows.length, 1);
     if (rows[0].guidance) assert.ok(rows[0].guidance.url.startsWith(LEARN), rows[0].guidance.url);
@@ -91,21 +91,21 @@ const table = fc.record({
   ...rows.map(([t, a, b, c]) => `| ${t} | ${a} | ${b} | ${c} |`), "",
 ].join("\n"));
 
-test("property: a table reads the same inside a quote block as outside it", () => {
-  fc.assert(fc.property(table, (md) => {
+test("property: a table reads the same inside a quote block as outside it", async () => {
+  await fc.assert(fc.property(table, (md) => {
     const quoted = md.split("\n").map((l) => (l ? `> ${l}` : l)).join("\n");
     assert.deepEqual(parseLearnMoveSupport(quoted), parseLearnMoveSupport(md));
   }));
 });
 
-test("property: an HTML comment hides exactly what it wraps", () => {
-  fc.assert(fc.property(table, table, (shown, hidden) => {
+test("property: an HTML comment hides exactly what it wraps", async () => {
+  await fc.assert(fc.property(table, table, (shown, hidden) => {
     assert.deepEqual(parseLearnMoveSupport(`${shown}\n<!--\n${hidden}\n-->\n`), parseLearnMoveSupport(shown));
   }));
 });
 
-test("property: the diff reports exactly the fields where a rule and the chosen Learn row disagree", () => {
-  fc.assert(fc.property(pageA, (text) => {
+test("property: the diff reports exactly the fields where a rule and the chosen Learn row disagree", async () => {
+  await fc.assert(fc.property(pageA, (text) => {
     const matrix = parseLearnMoveSupport(text);
     // The row the diff compares with: the first for a type, except that a plain row beats a labelled one ("certificates (managed)").
     const chosen = new Map<string, LearnMatrixRow>();

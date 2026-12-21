@@ -2,7 +2,7 @@
 // hang on whatever it is given, and the formula guard must survive a round trip. fast-check prints the seed of a failure.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { parseCsv, csvSafe, looksLikeFormula, ingestResourcesCsv } from "./index.js";
 
 // fast-check's default size ("small") keeps arrays to about 10 items whatever maxLength says; files need more rows than that.
@@ -29,25 +29,25 @@ const exportLike = fc.array(fc.array(cellValue, { minLength: HEADER.length, maxL
 // change to looksLikeFormula is checked against something other than itself.
 const runsAsFormula = (cell: string): boolean => /^[\s"]*[=+@\t\r]/.test(cell) || /^[\s"]*-(?!\d)/.test(cell);
 
-test("the file generators reach multi-row files and full ingestion (so the properties below are not empty)", () => {
-  const files = fc.sample(csvLike, { numRuns: 300, seed: 1 });
+test("the file generators reach multi-row files and full ingestion (so the properties below are not empty)", async () => {
+  const files = await fc.sample(csvLike, { numRuns: 300, seed: 1 });
   const big = files.filter((f) => parseCsv(f).rows.length > 20).length;
   assert.ok(big > 30, `${big} of 300 files have more than 20 rows`);
-  const exports = fc.sample(exportLike, { numRuns: 300, seed: 1 });
+  const exports = await fc.sample(exportLike, { numRuns: 300, seed: 1 });
   const ingested = exports.filter((f) => ingestResourcesCsv(f, { maxRows: 50 }).resources.length > 5).length;
   assert.ok(ingested > 30, `${ingested} of 300 exports ingest more than 5 resources`);
 });
 
-test("property: parseCsv never throws, every row has the header's width, and the row limit holds", () => {
-  fc.assert(fc.property(fc.oneof(csvLike, fc.string({ unit: "binary", maxLength: 1500 })), fc.integer({ min: 1, max: 20 }), (text, maxRows) => {
+test("property: parseCsv never throws, every row has the header's width, and the row limit holds", async () => {
+  await fc.assert(fc.property(fc.oneof(csvLike, fc.string({ unit: "binary", maxLength: 1500 })), fc.integer({ min: 1, max: 20 }), (text, maxRows) => {
     const p = parseCsv(text, { maxRows });
     for (const r of p.rows) assert.equal(r.length, p.headers.length);
     assert.ok(p.rows.length <= maxRows, `${p.rows.length} rows with maxRows ${maxRows}`);
   }), { numRuns: 400 });
 });
 
-test("property: a real-looking export ingests without throwing, keys are unique, types are text, and formula-like values are flagged", () => {
-  fc.assert(fc.property(exportLike, (text) => {
+test("property: a real-looking export ingests without throwing, keys are unique, types are text, and formula-like values are flagged", async () => {
+  await fc.assert(fc.property(exportLike, (text) => {
     const result = ingestResourcesCsv(text, { maxRows: 50 });
     const keys = result.resources.map((r) => r.key);
     assert.equal(new Set(keys).size, keys.length);
@@ -68,18 +68,18 @@ test("property: a real-looking export ingests without throwing, keys are unique,
   }), { numRuns: 300 });
 });
 
-test("property: ingestResourcesCsv never throws on arbitrary input and keeps within its row limit", () => {
-  fc.assert(fc.property(fc.oneof(csvLike, fc.string({ unit: "binary", maxLength: 1500 })), (text) => {
+test("property: ingestResourcesCsv never throws on arbitrary input and keeps within its row limit", async () => {
+  await fc.assert(fc.property(fc.oneof(csvLike, fc.string({ unit: "binary", maxLength: 1500 })), (text) => {
     const result = ingestResourcesCsv(text, { maxRows: 50 });
     assert.ok(Array.isArray(result.resources));
     assert.ok(result.resources.length <= 50);
   }), { numRuns: 400 });
 });
 
-test("property: a value written with csvSafe reads back as itself, or with a leading ' when it looked like a formula", () => {
+test("property: a value written with csvSafe reads back as itself, or with a leading ' when it looked like a formula", async () => {
   // A cell that is only whitespace is dropped as an empty row by the parser, so the value carries a visible character.
   const value = fc.oneof(fc.constantFrom("@SUM(A1)", "+cmd", "\t=1", " =x", "-x", "-1", "=1+1"), fc.string({ unit: "binary", maxLength: 40 })).filter((v) => v.trim().length > 0);
-  fc.assert(fc.property(value, (v) => {
+  await fc.assert(fc.property(value, (v) => {
     const back = parseCsv(`h\n${csvSafe(v)}\n`).rows[0]?.[0];
     assert.equal(back, looksLikeFormula(v) ? `'${v}` : v);
     // Independent of looksLikeFormula: what comes back is either neutralised with a leading ' or would not run as a formula.
@@ -87,14 +87,14 @@ test("property: a value written with csvSafe reads back as itself, or with a lea
   }), { numRuns: 500 });
 });
 
-test("the formula guard catches the usual spreadsheet formula starts", () => {
+test("the formula guard catches the usual spreadsheet formula starts", async () => {
   for (const v of ["=1+1", "+cmd", "@SUM(A1)", "\t=1", "\r=1", " =x", "-cmd", "\"=1"]) assert.ok(csvSafe(v).replace(/^"/, "").startsWith("'"), v);
   for (const v of ["-1", "-2.5", "vm1", "a=b"]) assert.ok(!csvSafe(v).startsWith("'"), v);
 });
 
-test("property: a table of plain cells written with csvSafe parses back cell for cell", () => {
+test("property: a table of plain cells written with csvSafe parses back cell for cell", async () => {
   const plain = fc.stringMatching(/^[A-Za-z0-9 ,"./_:=+@-]{1,12}$/).filter((v) => v.trim().length > 0);
-  fc.assert(fc.property(fc.integer({ min: 1, max: 5 }).chain((w) => fc.tuple(fc.constant(w), fc.array(fc.array(plain, { minLength: w, maxLength: w }), { minLength: 1, maxLength: 30 }))), ([w, rows]) => {
+  await fc.assert(fc.property(fc.integer({ min: 1, max: 5 }).chain((w) => fc.tuple(fc.constant(w), fc.array(fc.array(plain, { minLength: w, maxLength: w }), { minLength: 1, maxLength: 30 }))), ([w, rows]) => {
     const headers = Array.from({ length: w }, (_, i) => `c${i}`);
     const text = [headers.join(","), ...rows.map((r) => r.map(csvSafe).join(","))].join("\n");
     const p = parseCsv(text);
