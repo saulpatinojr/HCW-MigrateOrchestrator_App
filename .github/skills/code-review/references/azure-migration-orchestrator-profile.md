@@ -12,9 +12,9 @@ sister repository and as the pack's reference implementation.
 | `packages/domain/**` | Shared types and taxonomy | Changing an enum changes the rule schema and golden files — all three must move together. |
 | `packages/csv-ingestion/**` | Untrusted input boundary | Formula neutralisation, size/row limits, no raw-row logging, provenance for every field. |
 | `packages/classification-engine/**` | Decision engine | Confidence never exceeds evidence (unauthenticated cap), unknowns stay unknown, infrastructure/identity/configuration/data stay separate dimensions. Golden test updated deliberately, never bent to fit. |
-| `packages/agents/**` | Orchestrator and Safety Agent | Safety checks may only be strengthened; demo refuses authenticated providers. |
+| `packages/agents/**` | Orchestrator and Safety Agent | Safety checks may only be strengthened; the lab edition refuses authenticated providers. |
 | `packages/terraform-generator/**`, `packages/runbook-generator/**` | Generated artifacts | No secret literals, dry-run default, "not production" labels intact. |
-| `apps/lab-api/**`, `apps/lab-web/**` | Public demo surface | Owner-token isolation, TTL, no execution routes, security headers, no credentials requested. |
+| `apps/lab-api/**`, `apps/lab-web/**` | Public lab surface | Owner-token isolation, TTL, no execution routes, security headers, no credentials requested. |
 | `apps/appliance-api/**` | Enterprise edition | Fails closed without sign-in; refuses client secrets in env. |
 | `infrastructure/**` | Terraform, Docker, Coder, proxy | No privileged containers, no Docker socket exposure, no secrets in tfvars. |
 | `.github/**` | Governance | Also apply `review-copilot-customization`. |

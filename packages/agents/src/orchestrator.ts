@@ -1,17 +1,22 @@
 import { randomUUID } from "node:crypto";
-import { APPLICATION_VERSION, defaultIntent, type Assessment, type Edition, type MigrationIntent, type NormalizedResource, type ProgressEvent } from "@amo/domain";
+import { APPLICATION_VERSION, defaultIntent, normalizeEdition, type Assessment, type Edition, type LegacyEdition, type MigrationIntent, type NormalizedResource, type ProgressEvent } from "@amo/domain";
 import { ingestResourcesCsv, type IngestOptions } from "@amo/csv-ingestion";
 import { loadRules, defaultRulesDir, type LoadedRules } from "@amo/evidence-engine";
 import { mapDependencies, sequence } from "@amo/dependency-graph";
 import { profileFromIntent } from "@amo/landing-zone";
 import { classifyResource, planWaves, summarize } from "@amo/classification-engine";
 import { buildBundle, type Bundle } from "@amo/artifact-generator";
-import { assertDemoCannotUseAzure, type DiscoveryProvider, type DiscoveryScope } from "@amo/azure-discovery";
+import { assertLabCannotUseAzure, type DiscoveryProvider, type DiscoveryScope } from "@amo/azure-discovery";
 import { noopLogger, type Logger } from "@amo/observability";
 import { runSafetyChecks, hasCritical } from "./safety.js";
 
 export interface OrchestratorOptions {
-  edition: Edition;
+  /**
+   * `"lab"` (CSV only, planning level, no Azure) or `"enterprise"` (the appliance).
+   * `"demo"` is the old name of `"lab"`: it is still accepted for one release and normalised to `"lab"`, so the
+   * assessment says `"lab"`. It is deprecated; pass `"lab"`.
+   */
+  edition: Edition | LegacyEdition;
   rulesDir?: string;
   rules?: LoadedRules;
   logger?: Logger;
@@ -42,8 +47,15 @@ const MESSAGES: Record<string, string> = {
 
 export class Orchestrator {
   private readonly log: Logger;
-  constructor(private readonly opts: OrchestratorOptions) {
+  private readonly opts: OrchestratorOptions & { edition: Edition };
+  constructor(opts: OrchestratorOptions) {
+    this.opts = { ...opts, edition: normalizeEdition(opts.edition) };
     this.log = opts.logger ?? noopLogger;
+  }
+
+  /** The edition this orchestrator runs as, after the old name `"demo"` is mapped to `"lab"`. */
+  get edition(): Edition {
+    return this.opts.edition;
   }
 
   private progress(events: ProgressEvent[], agent: string, status: ProgressEvent["status"], message = MESSAGES[agent] ?? agent): void {
@@ -53,7 +65,7 @@ export class Orchestrator {
     this.log.info(message, { agent, status });
   }
 
-  /** Demo / CSV path. */
+  /** Lab / CSV path. */
   async assessCsv(csv: string, intentInput: Partial<MigrationIntent> = {}): Promise<AssessmentResult> {
     const events: ProgressEvent[] = [];
     this.progress(events, "csv-discovery", "started");
@@ -66,9 +78,9 @@ export class Orchestrator {
     return this.run(ingest.resources, ingest.inputHash, ingest.warnings, intentInput, false, events);
   }
 
-  /** Enterprise path through a discovery provider. The demo edition is refused an authenticated provider. */
+  /** Enterprise path through a discovery provider. The lab edition is refused an authenticated provider. */
   async assessDiscovered(provider: DiscoveryProvider, scope: DiscoveryScope, intentInput: Partial<MigrationIntent> = {}): Promise<AssessmentResult> {
-    assertDemoCannotUseAzure(provider, this.opts.edition);
+    assertLabCannotUseAzure(provider, this.opts.edition);
     const events: ProgressEvent[] = [];
     this.progress(events, "discovery", "started");
     const result = await provider.discover(scope);
@@ -112,7 +124,7 @@ export class Orchestrator {
     const wavePlan = planWaves(decisions);
     this.progress(events, "waves", "completed");
 
-    const ttl = this.opts.ttlMinutes === undefined ? (this.opts.edition === "demo" ? 120 : null) : this.opts.ttlMinutes;
+    const ttl = this.opts.ttlMinutes === undefined ? (this.opts.edition === "lab" ? 120 : null) : this.opts.ttlMinutes;
     const assessment: Assessment = {
       id: randomUUID(),
       edition: this.opts.edition,

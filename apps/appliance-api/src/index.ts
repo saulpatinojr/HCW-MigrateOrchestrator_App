@@ -132,7 +132,7 @@ export function createEnterpriseApi(cfg: EnterpriseConfig, deps: ApplianceDeps):
     const fail = (status: number, code: string, message: string) => send(status, { error: { code, message } });
     try {
       if (url.pathname === "/api/health") return send(200, { ok: true, edition: "enterprise", signIn: deps.validator ? "configured" : "not-configured", discovery: deps.discovery.name, persistence: repo.constructor.name, execution: mover ? "resource-mover (gated)" : "not-configured" });
-      if (url.pathname === "/api/agents") return send(200, AGENTS.map(({ id, name, purpose, demo }) => ({ id, name, purpose, enterpriseOnly: !demo })));
+      if (url.pathname === "/api/agents") return send(200, AGENTS.map(({ id, name, purpose, lab }) => ({ id, name, purpose, enterpriseOnly: !lab })));
 
       // Everything below requires a validated Entra token.
       if (!deps.validator) return fail(401, "unauthenticated", "Entra ID sign-in not configured (AMO_ENTRA_TENANT_ID, AMO_ENTRA_CLIENT_ID); see https://docs.hybridcloudworks.com/apps/migrate-orchestrator/appliance-deployment/");

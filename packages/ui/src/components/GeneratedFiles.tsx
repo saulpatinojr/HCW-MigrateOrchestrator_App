@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
 
-export const SHOWCASE_FILES = ["terraform/main.tf", "terraform/state-impact/README.md", "terraform/hcp/workspace.tf", "scripts/powershell/Invoke-ArmMove.ps1", "scripts/azure-cli/migrate.sh", "runbooks/migration.md", "validation/checklist.md", "reports/executive-summary.md", "DEMO-NOT-FOR-PRODUCTION.md"];
+export const SHOWCASE_FILES = ["terraform/main.tf", "terraform/state-impact/README.md", "terraform/hcp/workspace.tf", "scripts/powershell/Invoke-ArmMove.ps1", "scripts/azure-cli/migrate.sh", "runbooks/migration.md", "validation/checklist.md", "reports/executive-summary.md", "LAB-NOT-FOR-PRODUCTION.md"];
 
 export function GeneratedFiles({ files, load }: { files: string[]; load: (path: string) => Promise<string> }) {
   const show = SHOWCASE_FILES.filter((f) => files.includes(f));

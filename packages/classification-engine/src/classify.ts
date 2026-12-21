@@ -249,7 +249,7 @@ export function classifyResource(r: NormalizedResource, ctx: ClassifyContext): R
 }
 
 function finalize(d: ResourceDecisionRecord, ctx: ClassifyContext): ResourceDecisionRecord {
-  if (ctx.edition === "demo") d.assumptions.push("Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.");
+  if (ctx.edition === "lab") d.assumptions.push("Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.");
   d.evidence = dedupe(d.evidence, (e) => e.state + e.statement);
   d.missingInformation = [...new Set(d.missingInformation)];
   d.prerequisites = [...new Set(d.prerequisites)];

@@ -31,7 +31,7 @@ function usage(): never {
 async function main(): Promise<void> {
   const [cmd, sub] = args;
   if (cmd === "agents") {
-    for (const a of AGENTS) console.log(`${a.id.padEnd(16)} ${a.name}${a.demo ? "" : "  (enterprise only)"}\n  ${a.purpose}`);
+    for (const a of AGENTS) console.log(`${a.id.padEnd(16)} ${a.name}${a.lab ? "" : "  (enterprise only)"}\n  ${a.purpose}`);
     return;
   }
   if (cmd === "rules") {
@@ -83,7 +83,7 @@ async function main(): Promise<void> {
       rpoMinutes: flag("rpo-minutes") ? Number(flag("rpo-minutes")) : null,
       downtimeTolerance: (flag("downtime") as MigrationIntent["downtimeTolerance"]) ?? null,
     };
-    const edition = has("enterprise") ? "enterprise" : "demo";
+    const edition = has("enterprise") ? "enterprise" : "lab";
     const { rules } = await loadRulesForCli();
     const o = new Orchestrator({ edition, rules, onProgress: (e) => process.stderr.write(`[${e.agent}] ${e.status}: ${e.message}\n`) });
     try {

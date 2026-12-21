@@ -1,6 +1,6 @@
 # Migration runbook
 
-> DEMO — NOT FOR PRODUCTION. Placeholder scopes; execution disabled by default.
+> LAB: NOT FOR PRODUCTION. Placeholder scopes; execution disabled by default.
 
 | Field | Value |
 |---|---|

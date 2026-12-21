@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { StaticTokenCredential } from "@amo/azure-auth";
-import { demoPrincipal, type Principal } from "@amo/authorization";
+import { labPrincipal, type Principal } from "@amo/authorization";
 import { ResourceMoverClient } from "./index.js";
 
 const col = { subscriptionId: "00000000-0000-0000-0000-000000000001", resourceGroup: "rg-mover", name: "mc1" };
@@ -9,8 +9,8 @@ const calls: string[] = [];
 const fake = (async (url: string, init?: RequestInit) => { calls.push(`${init?.method ?? "GET"} ${url}`); return new Response(JSON.stringify({ value: [] }), { status: 202, headers: { "azure-asyncoperation": "https://op/1" } }); }) as unknown as typeof fetch;
 const client = new ResourceMoverClient(new StaticTokenCredential(), fake);
 
-test("demo principal can never run mover actions", async () => {
-  const r = await client.run(demoPrincipal("d"), col, "prepare", ["/r1"]);
+test("lab principal can never run mover actions", async () => {
+  const r = await client.run(labPrincipal("d"), col, "prepare", ["/r1"]);
   assert.equal(r.accepted, false);
   assert.equal(calls.length, 0);
 });
@@ -50,7 +50,7 @@ test("addResources refuses a principal without the controlled-execution level an
   assert.equal(refused[0].accepted, false);
   assert.match(refused[0].reason, /controlled-execution/);
   assert.equal(seen.length, 0);
-  assert.equal((await mover.addResources(demoPrincipal("d"), col, ids, rg))[0].accepted, false);
+  assert.equal((await mover.addResources(labPrincipal("d"), col, ids, rg))[0].accepted, false);
   assert.equal(seen.length, 0);
   assert.equal(tokens, 0, "a refused call must not fetch an ARM token either");
   const operator: Principal = { ...planner, grantedLevel: "controlled-execution" };

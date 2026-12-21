@@ -28,7 +28,7 @@ test("accepts a minimal valid request", () => {
   assert.equal(r.ok, true);
 });
 
-const health = { ok: true, id: "migration", version: "0.3.0", edition: "demo", capabilities: ["assessments", "sample-csv", "bundle-download"], asOf: "2026-10-10T00:00:00.000Z", siteOrigins: ["https://hybridcloudworks.com", "https://www.hybridcloudworks.com"], turnstile: { required: true, siteKey: "1x00000000000000000000AA" }, rulesLoaded: 35, azureConnectivity: "disabled-by-design" };
+const health = { ok: true, id: "migration", version: "0.3.0", edition: "lab", capabilities: ["assessments", "sample-csv", "bundle-download"], asOf: "2026-10-10T00:00:00.000Z", siteOrigins: ["https://hybridcloudworks.com", "https://www.hybridcloudworks.com"], turnstile: { required: true, siteKey: "1x00000000000000000000AA" }, rulesLoaded: 35, azureConnectivity: "disabled-by-design" };
 
 test("isAddOnHealth accepts the documented flat envelope with extras", () => { assert.equal(isAddOnHealth(health), true); });
 test("isAddOnHealth accepts a not-required turnstile block with a null site key", () => {

@@ -5,7 +5,7 @@ const shell = (s: string): string => s.replace(/[^A-Za-z0-9._-]/g, "");
 
 /** Runbooks (§22) and script scaffolding (§12.10). Scripts are dry-run by default and never carry secrets. */
 export function generateRunbooks(a: Assessment): Record<string, string> {
-  const head = (title: string) => `# ${title}\n\n${a.edition === "demo" ? "> DEMO — NOT FOR PRODUCTION. Placeholder scopes; execution disabled by default.\n\n" : ""}| Field | Value |\n|---|---|\n| Purpose | ${title} for ${a.intent.desiredOperation}${a.intent.destinationRegion ? ` to ${a.intent.destinationRegion}` : ""} |\n| Scope | ${a.decisions.length} resources, assessment ${a.id} |\n| Roles | Migration lead (approver), platform engineer (executor), data owner (reconciliation sign-off), security (identity/RBAC review) |\n| Evidence to retain | Command output, plan files, reconciliation results, approval records |\n\n`;
+  const head = (title: string) => `# ${title}\n\n${a.edition === "lab" ? "> LAB: NOT FOR PRODUCTION. Placeholder scopes; execution disabled by default.\n\n" : ""}| Field | Value |\n|---|---|\n| Purpose | ${title} for ${a.intent.desiredOperation}${a.intent.destinationRegion ? ` to ${a.intent.destinationRegion}` : ""} |\n| Scope | ${a.decisions.length} resources, assessment ${a.id} |\n| Roles | Migration lead (approver), platform engineer (executor), data owner (reconciliation sign-off), security (identity/RBAC review) |\n| Evidence to retain | Command output, plan files, reconciliation results, approval records |\n\n`;
   const decisions = a.decisions.filter((d) => d.disposition !== "retain" && d.disposition !== "retire");
   const pre = head("Pre-migration runbook") + `## Preconditions\n\n- Destination landing zone scope approved; subscription/resource groups exist.\n- Authentication context validated (\`az account show\`) against the **destination** subscription.\n- Required RBAC confirmed: read-only on source; contributor scoped to destination resource groups only.\n- Backup/ASR protection noted for every protected item (must be stopped before ARM moves).\n\n## Entry criteria\n\n- Assessment reviewed; every blocker has an owner.\n- Change window approved; DNS TTLs lowered for public endpoints.\n\n## Steps\n\n${decisions.map((d, i) => `${i + 1}. **${d.displayName}** (${d.resourceType}) — ${d.disposition}. Prerequisites: ${d.prerequisites.slice(0, 3).join("; ") || "none recorded"}.`).join("\n")}\n\n## Decision points\n\n- If any \`unknown-requires-validation\` item remains unresolved: STOP until authenticated inspection completes.\n\n## Exit criteria\n\n- Baseline captured (inventory, RBAC, effective network, app health).\n`;
   const mig = head("Migration runbook") + `## Steps by wave\n\n${a.wavePlan.waves.map((w) => `### Wave ${w.number}: ${w.name}\n\n- Entry: ${w.entryCriteria.join("; ")}\n${w.resourceKeys.map((k) => a.decisions.find((d) => d.resourceKey === k)).filter(Boolean).map((d) => `- [ ] ${d!.displayName}: ${stepFor(d!)}`).join("\n")}\n- Exit: ${w.exitCriteria.join("; ")}\n`).join("\n")}\n## Escalation\n\n- Any failed validation → stop the wave, do not proceed to cutover; invoke rollback.md for completed steps if required.\n`;
@@ -35,7 +35,7 @@ function stepFor(d: ResourceDecisionRecord): string {
 }
 
 export function generateScripts(a: Assessment): Record<string, string> {
-  const stamp = `# Generated ${a.createdAt} by Azure Migration Orchestrator ${a.applicationVersion}${a.edition === "demo" ? " — DEMO, NOT FOR PRODUCTION" : ""}. Rules ${a.rulesVersion}.`;
+  const stamp = `# Generated ${a.createdAt} by Azure Migration Orchestrator ${a.applicationVersion}${a.edition === "lab" ? " (LAB, NOT FOR PRODUCTION)" : ""}. Rules ${a.rulesVersion}.`;
   const moves = a.decisions.filter((d) => d.recommendedTool === "arm-move" && d.resourceId);
   const ps = `${stamp}
 <#
@@ -100,5 +100,5 @@ log info "Cosmos DB region change for ${shell(d.displayName)}"
 # run az cosmosdb update --name ${shell(d.displayName)} --resource-group "<source-rg>" --locations regionName="$LOCATION" failoverPriority=0 isZoneRedundant=false`).join("")}
 log info "done (EXECUTE=$EXECUTE)"
 `;
-  return { "powershell/Invoke-ArmMove.ps1": ps, "azure-cli/migrate.sh": cli, "README.md": `# Scripts\n\nAll scripts are dry-run by default, parameterized, log structured JSON with a correlation ID, return non-zero on failed validation, and contain no credentials. Destructive operations require explicit approval.${a.edition === "demo" ? "\n\n**DEMO — NOT FOR PRODUCTION.**" : ""}\n` };
+  return { "powershell/Invoke-ArmMove.ps1": ps, "azure-cli/migrate.sh": cli, "README.md": `# Scripts\n\nAll scripts are dry-run by default, parameterized, log structured JSON with a correlation ID, return non-zero on failed validation, and contain no credentials. Destructive operations require explicit approval.${a.edition === "lab" ? "\n\n**LAB: NOT FOR PRODUCTION.**" : ""}\n` };
 }

@@ -11,7 +11,7 @@ export function executiveSummary(a: Assessment): string {
   const s = a.summary;
   const rows = Object.entries(s.dispositionTotals).filter(([, n]) => n > 0).map(([d, n]) => `| ${d} | ${n} |`);
   return [
-    `# Executive summary — ${a.edition === "demo" ? "Hybrid Cloud Works Migration Explorer" : "Azure Migration Orchestrator"}`,
+    `# Executive summary: ${a.edition === "lab" ? "Hybrid Cloud Works Migration Explorer" : "Azure Migration Orchestrator"}`,
     "",
     ...s.disclaimers.map((d) => `> ${d}`),
     "",

@@ -1,4 +1,4 @@
-# Executive summary — Hybrid Cloud Works Migration Explorer
+# Executive summary: Hybrid Cloud Works Migration Explorer
 
 > Hybrid Cloud Works Migration Explorer: analysis of an exported inventory only. No Azure tenant was accessed.
 > Dispositions are rule-based recommendations, not an authoritative Microsoft assessment. Validate every conditional or unknown item with an authenticated inspection and the current Microsoft Learn move-support matrix.

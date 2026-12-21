@@ -14,14 +14,14 @@ Path markers: a path followed by *(downstream)* lives in `saulpatinojr/HCW-Migra
 Source: the master implementation prompt (sections §1–§25; the supplied copy ends mid-§25). Each requirement has an ID,
 an implementation status for **this build**, and pointers. Status legend: **Done** (implemented and tested), **Partial**
 (implemented with documented gaps), **Interface** (contract + safe local adapter, real integration pending), **Planned**
-(documented, not built). Since the repository split (ADR-0027, ADR-0028) the lab (demo) web front lives in `saulpatinojr/HCW-MigrateOrchestrator_AddOn`; paths marked *downstream* below are in that repository, not this one. The traceability matrix (the next section) maps IDs to code, tests and docs.
+(documented, not built). Since the repository split (ADR-0027, ADR-0028) the lab web front lives in `saulpatinojr/HCW-MigrateOrchestrator_AddOn`; paths marked *downstream* below are in that repository, not this one. The traceability matrix (the next section) maps IDs to code, tests and docs.
 
 | ID | Requirement (abridged) | Status | Notes |
 |---|---|---|---|
 | R-01 | Shared migration intelligence core used by both editions | Done | `packages/*` consumed by `apps/cli` and `apps/appliance-api` here, and by `apps/lab-api` (downstream) |
 | R-02 | Answer the 14 questions per resource (§1) | Done | `ResourceDecisionRecord` fields; unsupported never final (`validateRule`, classification alternatives) |
 | R-03 | Enterprise edition: Entra OIDC, managed identity, WIF, Lighthouse, ARG discovery, approval gates, orchestration | Partial | Entra token validation, MI/WIF/CLI credentials, Resource Graph discovery, `validateMoveResources` evidence, persisted approvals, Resource Mover gated execution (ADR-0022). Lighthouse and controlled execution beyond Resource Mover pending; real-tenant validation pending |
-| R-04 | Demo edition: CSV input, no credentials, no Azure connector, no execution, labelled assumptions | Done | `apps/lab-api` (downstream), `assertDemoCannotUseAzure`, `EDITION_MAX_LEVEL.demo = planning`, tests |
+| R-04 | Lab edition (called the demo edition until 2026-12-21): CSV input, no credentials, no Azure connector, no execution, labelled assumptions | Done | `apps/lab-api` (downstream), `assertLabCannotUseAzure`, `EDITION_MAX_LEVEL.lab = planning`, tests |
 | R-05 | 20 non-negotiable principles (§3) | Done/Partial | Each enforced in code or tests where mechanisable; P15 (governance files adapted) in [Existing-files review](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/history/existing-files-review/) (site) |
 | R-06 | Workspace inspection recorded (§4) | Done | [Existing-files review](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/history/existing-files-review/) (site) |
 | R-07 | Repository delivery contract + ZIP without nested dir, exclusions (§5) | Done | `scripts/package-repository.{sh,ps1}`, `make package`, `tests/end-to-end/repository-manifest.test.mjs` |
@@ -36,9 +36,9 @@ an implementation status for **this build**, and pointers. Status legend: **Done
 | R-16 | Cross-tenant workflow first-class (§14) | Done | `crossTenantPattern`, `crossTenantImplications`, intent coercion, tests |
 | R-17 | Landing-zone profile shared (§15) | Done | `packages/landing-zone`, sample profile, questionnaire-derived profile never claims validation |
 | R-18 | resources.csv ingestion robustness + security + provenance (§16) | Done | `packages/csv-ingestion` and its tests; limits via `API_LIMITS` |
-| R-19 | Demo questionnaire (§17) | Done | `apps/lab-web` (downstream) form → `MigrationIntent`; prohibited fields rejected server-side |
-| R-20 | Demo UX 29 items (§18) | Partial | 27/29 in `apps/lab-web` (downstream); Open-in-Coder action and guided lab depend on a Coder deployment (provider built, UI action hidden until configured) |
-| R-21 | Demo output: exec summary, engineering assessment, generated assets, metadata, DEMO-NOT-FOR-PRODUCTION (§19) | Done | `packages/report-engine`, `packages/artifact-generator` |
+| R-19 | Lab questionnaire (§17) | Done | `apps/lab-web` (downstream) form → `MigrationIntent`; prohibited fields rejected server-side |
+| R-20 | Lab UX 29 items (§18) | Partial | 27/29 in `apps/lab-web` (downstream); Open-in-Coder action and guided lab depend on a Coder deployment (provider built, UI action hidden until configured) |
+| R-21 | Lab output: exec summary, engineering assessment, generated assets, metadata, LAB-NOT-FOR-PRODUCTION (§19) | Done | `packages/report-engine`, `packages/artifact-generator` |
 | R-22 | Bundle format (§20) | Done | exact layout in `buildBundle`; `VALIDATION-STATUS.md` for authenticated runs |
 | R-23 | Terraform requirements (§21) | Partial | Modular, aliases, variables, no secrets, not-production labels; import blocks/drift detection intentionally deferred until destination inspected |
 | R-24 | Scripts & runbooks (§22) | Done | dry-run default, structured logs, exit codes, correlation IDs; 5 runbooks with required sections |
@@ -65,7 +65,7 @@ Path markers (the same convention as the requirement ledger above): a path follo
 | R-01 | `packages/*`, `apps/*` | `packages/agents/src/orchestrator.test.ts` | [Architecture overview](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/architecture-overview/) (site), ADR-0001 |
 | R-02, R-10, R-11 | `packages/domain/src/{taxonomy,decision}.ts` | `packages/domain/src/domain.test.ts` | [Editions](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/editions/) (site) |
 | R-03, R-15 | `packages/authorization`, `apps/appliance-api`, `packages/azure-discovery` | `packages/authorization/src/authorization.test.ts`, `apps/appliance-api/src/enterprise.test.ts`, `packages/azure-discovery/src/discovery.test.ts` | [Appliance deployment](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/appliance-deployment/) (site), ADR-0005, ADR-0007 |
-| R-04 | `apps/lab-api/src/app.ts` *(downstream)*, `assertDemoCannotUseAzure` in `packages/azure-discovery/src/index.ts`, `EDITION_MAX_LEVEL` in `packages/authorization/src/index.ts` | `apps/lab-api/src/api.test.ts` *(downstream)* ("no execution surface"), `packages/agents/src/orchestrator.test.ts` ("refuses authenticated provider") | [User guide](https://docs.hybridcloudworks.com/addons/migrate-orchestrator/user-guide/) (the AddOn's), ADR-0008 |
+| R-04 | `apps/lab-api/src/app.ts` *(downstream)*, `assertLabCannotUseAzure` in `packages/azure-discovery/src/index.ts`, `EDITION_MAX_LEVEL` in `packages/authorization/src/index.ts` | `apps/lab-api/src/api.test.ts` *(downstream)* ("no execution surface"), `packages/agents/src/orchestrator.test.ts` ("refuses authenticated provider") | [User guide](https://docs.hybridcloudworks.com/addons/migrate-orchestrator/user-guide/) (the AddOn's), ADR-0008 |
 | R-05 | spread across engine | safety agent tests; classification tests (ASR, cap, unknown) | [Threat model](https://docs.hybridcloudworks.com/addons/migrate-orchestrator/threat-model/) (the AddOn's) |
 | R-06 | — | — | [Existing-files review](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/history/existing-files-review/) (site) |
 | R-07 | `scripts/package-repository.{sh,ps1}`, `repository.manifest.json` | `tests/end-to-end/repository-manifest.test.mjs` | `README.md` |

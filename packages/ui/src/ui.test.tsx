@@ -81,14 +81,14 @@ test("LabApiClient keeps the owner token in memory and sends it on later calls",
 });
 
 test("SummaryPanel and DecisionTable render data", () => {
-  const summary: AssessmentSummary = { resourceCount: 2, dispositionTotals: { "native-move": 1, "orchestrated-migration": 0, "recreate-and-migrate": 1, "recreate-only": 0, retain: 0, retire: 0, replace: 0, redesign: 0, "unknown-requires-validation": 0 }, unknownCount: 0, confidenceTotals: { low: 0, medium: 2, high: 0 }, complexityBand: "low", keyBlockers: ["x (1)"], disclaimers: ["Demo"] };
+  const summary: AssessmentSummary = { resourceCount: 2, dispositionTotals: { "native-move": 1, "orchestrated-migration": 0, "recreate-and-migrate": 1, "recreate-only": 0, retain: 0, retire: 0, replace: 0, redesign: 0, "unknown-requires-validation": 0 }, unknownCount: 0, confidenceTotals: { low: 0, medium: 2, high: 0 }, complexityBand: "low", keyBlockers: ["x (1)"], disclaimers: ["Lab"] };
   const html = renderToStaticMarkup(<SummaryPanel summary={summary} expiresAt={null} onDownload={() => {}} onDelete={() => {}} />);
   assert.ok(html.includes("recreate-and-migrate") && html.includes("Key blockers"));
   const d = { resourceKey: "k", displayName: "vm1", resourceType: "Microsoft.Compute/virtualMachines", disposition: "native-move", infrastructureDisposition: "move-with-resource", dataDisposition: "move-with-resource", recommendedTool: "arm-move", confidence: { band: "medium", score: 0.7, rationale: [] } } as unknown as ResourceDecisionRecord;
   assert.ok(renderToStaticMarkup(<DecisionTable decisions={[d]} onSelect={() => {}} />).includes("vm1"));
 });
 
-const SUMMARY_FIXTURE: AssessmentSummary = { resourceCount: 1, dispositionTotals: { "native-move": 1, "orchestrated-migration": 0, "recreate-and-migrate": 0, "recreate-only": 0, retain: 0, retire: 0, replace: 0, redesign: 0, "unknown-requires-validation": 0 }, unknownCount: 0, confidenceTotals: { low: 0, medium: 1, high: 0 }, complexityBand: "low", keyBlockers: [], disclaimers: ["Demo"] };
+const SUMMARY_FIXTURE: AssessmentSummary = { resourceCount: 1, dispositionTotals: { "native-move": 1, "orchestrated-migration": 0, "recreate-and-migrate": 0, "recreate-only": 0, retain: 0, retire: 0, replace: 0, redesign: 0, "unknown-requires-validation": 0 }, unknownCount: 0, confidenceTotals: { low: 0, medium: 1, high: 0 }, complexityBand: "low", keyBlockers: [], disclaimers: ["Lab"] };
 const DECISION_FIXTURE = { resourceKey: "k", displayName: "vm1", resourceType: "Microsoft.Compute/virtualMachines", disposition: "native-move", infrastructureDisposition: "move-with-resource", dataDisposition: "move-with-resource", recommendedTool: "arm-move", confidence: { band: "medium", score: 0.7, rationale: [] } } as unknown as ResourceDecisionRecord;
 const RESULTS_FIXTURE = { summary: SUMMARY_FIXTURE, decisions: [DECISION_FIXTURE], wavePlan: { waves: [], notes: [] } } as unknown as Assessment;
 const resultsProps = { assessment: RESULTS_FIXTURE, expiresAt: null, files: [], loadFile: async () => "", onDownload: () => {}, onDelete: () => {}, contactUrl: "https://hybridcloudworks.com/contact", contactPath: "/contact" };
@@ -128,7 +128,7 @@ test("EnterpriseCta renders an in-frame link when no host handles navigation", (
   assert.ok(html.includes('href="https://hybridcloudworks.com/contact"') && !html.includes("<button"));
 });
 test("LabApiClient.health returns the body as the typed envelope", async () => {
-  const body: MigrationAddOnHealth = { ok: true, id: "migration", version: "0.3.0", edition: "demo", capabilities: ["assessments"], asOf: "2026-10-10T00:00:00.000Z", siteOrigins: ["https://hybridcloudworks.com", "https://www.hybridcloudworks.com"], turnstile: { required: true, siteKey: "1x00000000000000000000AA" }, workspace: "disabled", rulesLoaded: 35, azureConnectivity: "disabled-by-design" };
+  const body: MigrationAddOnHealth = { ok: true, id: "migration", version: "0.3.0", edition: "lab", capabilities: ["assessments"], asOf: "2026-10-10T00:00:00.000Z", siteOrigins: ["https://hybridcloudworks.com", "https://www.hybridcloudworks.com"], turnstile: { required: true, siteKey: "1x00000000000000000000AA" }, workspace: "disabled", rulesLoaded: 35, azureConnectivity: "disabled-by-design" };
   const fake = (async (url: string) => {
     assert.equal(url, "/api/health");
     return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });

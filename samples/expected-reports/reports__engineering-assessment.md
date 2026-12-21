@@ -68,7 +68,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -125,7 +125,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -165,7 +165,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -206,7 +206,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -256,7 +256,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Kind (e.g. functionapp vs app, StorageV2 vs BlobStorage)
@@ -305,7 +305,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Kind (e.g. functionapp vs app, StorageV2 vs BlobStorage)
@@ -356,7 +356,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -432,7 +432,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Kind (e.g. functionapp vs app, StorageV2 vs BlobStorage)
@@ -478,7 +478,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Kind (e.g. functionapp vs app, StorageV2 vs BlobStorage)
@@ -516,7 +516,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Kind (e.g. functionapp vs app, StorageV2 vs BlobStorage)
@@ -577,7 +577,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Network topology, private endpoints, encryption/CMK, managed identities, RBAC, locks, policy, data size, backup/replication state — require authenticated inspection
@@ -629,7 +629,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Kind (e.g. functionapp vs app, StorageV2 vs BlobStorage)
@@ -673,7 +673,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -729,7 +729,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Kind (e.g. functionapp vs app, StorageV2 vs BlobStorage)
@@ -771,7 +771,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Kind (e.g. functionapp vs app, StorageV2 vs BlobStorage)
@@ -817,7 +817,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -860,7 +860,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Kind (e.g. functionapp vs app, StorageV2 vs BlobStorage)
@@ -906,7 +906,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Network topology, private endpoints, encryption/CMK, managed identities, RBAC, locks, policy, data size, backup/replication state — require authenticated inspection
@@ -966,7 +966,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -1029,7 +1029,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -1072,7 +1072,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -1112,7 +1112,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Kind (e.g. functionapp vs app, StorageV2 vs BlobStorage)
@@ -1160,7 +1160,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Kind (e.g. functionapp vs app, StorageV2 vs BlobStorage)
@@ -1211,7 +1211,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -1244,7 +1244,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -1285,7 +1285,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -1317,7 +1317,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -1357,7 +1357,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - SKU/tier (affects regional availability, move eligibility and data-copy method)
@@ -1393,7 +1393,7 @@
 
 **Assumptions**
 - Questionnaire field 'migrationMode' was not supplied; default used.
-- Demo edition: this is a CSV-based illustration, not an authoritative Azure assessment.
+- Lab edition: this is a CSV-based illustration, not an authoritative Azure assessment.
 
 **Missing information**
 - Support rule for Microsoft.Quantum/Workspaces — add one under rules/azure or escalate for manual review
