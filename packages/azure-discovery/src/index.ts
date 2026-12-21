@@ -1,8 +1,8 @@
-import type { NormalizedResource } from "@amo/domain";
+import { normalizeEdition, type Edition, type LegacyEdition, type NormalizedResource } from "@amo/domain";
 
 /**
  * Discovery provider interface (§12.3). The enterprise edition implements this with Azure Resource Graph
- * + service APIs; the demo edition never instantiates an Azure-backed provider (ADR-0008).
+ * + service APIs; the lab edition never instantiates an Azure-backed provider (ADR-0008).
  */
 export interface DiscoveryScope {
   kind: "management-group" | "subscription" | "resource-group";
@@ -42,14 +42,17 @@ export class AzureResourceGraphDiscoveryProvider implements DiscoveryProvider {
     if (!config.tenantId) throw new Error("tenantId required");
   }
   async discover(): Promise<DiscoveryResult> {
-    throw new Error(`use ResourceGraphDiscoveryProvider with a TokenCredential (credential kind: ${this.config.credentialKind}); this placeholder is retained for the demo boundary test`);
+    throw new Error(`use ResourceGraphDiscoveryProvider with a TokenCredential (credential kind: ${this.config.credentialKind}); this placeholder is retained for the lab boundary test`);
   }
 }
 
-/** Guard used by the demo edition: refuses to construct any authenticated provider. */
-export function assertDemoCannotUseAzure(provider: DiscoveryProvider, edition: "demo" | "enterprise"): void {
-  if (edition === "demo" && provider.authenticated) throw new Error("demo edition must never use an authenticated Azure discovery provider");
+/** Guard used by the lab edition: refuses any authenticated provider. `"demo"` (the old name of `"lab"`) is treated as `"lab"`. */
+export function assertLabCannotUseAzure(provider: DiscoveryProvider, edition: Edition | LegacyEdition): void {
+  if (normalizeEdition(edition) === "lab" && provider.authenticated) throw new Error("lab edition must never use an authenticated Azure discovery provider");
 }
+
+/** @deprecated Use {@link assertLabCannotUseAzure}. Kept for one release so existing callers compile. */
+export const assertDemoCannotUseAzure = assertLabCannotUseAzure;
 
 // The Azure Resource Graph, ARM validateMoveResources and scope-inventory clients live in the appliance-only azure-arm package
 // (never published). This package stays interface-only so the web-front edition can never reach Azure (ADR-0008, ADR-0028).

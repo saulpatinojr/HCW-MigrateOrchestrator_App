@@ -2,7 +2,7 @@
 export interface LandingZoneProfile {
   profileId: string;
   label: string;
-  /** demo profiles are never claimed to be validated */
+  /** lab-edition profiles are never claimed to be validated */
   source: "sample" | "questionnaire" | "authenticated-inspection";
   mode: "existing" | "greenfield" | "alz-aligned" | "custom";
   managementGroupId: string | null;

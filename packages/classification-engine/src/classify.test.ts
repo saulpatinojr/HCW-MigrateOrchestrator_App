@@ -12,7 +12,7 @@ function res(type: string, name: string, extra: Partial<NormalizedResource> = {}
   return { key: id.toLowerCase(), resourceId: id, name, type, provider: type.split("/")[0], resourceGroup: "rg", location: "eastus", subscriptionName: "s", subscriptionId: SUB, kind: null, sku: null, status: null, tags: {}, parsedId: { valid: true, issues: [], fullType: type, name, subscriptionId: SUB, resourceGroup: "rg" }, provenance: [{ normalizedHeader: "name", normalizedValue: name, transformation: "trim", evidence: "observed-from-csv" }], warnings: [], sourceRow: 2, ...extra };
 }
 function ctx(intent: Partial<Parameters<typeof defaultIntent>[0]> = {}, authenticated = false): ClassifyContext {
-  return { edition: authenticated ? "enterprise" : "demo", authenticated, intent: defaultIntent({ destinationRegion: "westus3", sameTenant: true, ...intent }), profile: SAMPLE_PROFILE, rules, dependencies: new Map(), sequence: new Map(), today: "2026-10-03" };
+  return { edition: authenticated ? "enterprise" : "lab", authenticated, intent: defaultIntent({ destinationRegion: "westus3", sameTenant: true, ...intent }), profile: SAMPLE_PROFILE, rules, dependencies: new Map(), sequence: new Map(), today: "2026-10-03" };
 }
 
 test("storage account region relocation is recreate-and-migrate with a separate data path", () => {
@@ -79,7 +79,7 @@ test("waves and summary", () => {
   const plan = planWaves(ds);
   assert.equal(plan.waves[0].resourceKeys.length, 1);
   assert.ok(plan.waves.find((w) => w.number === 6)?.resourceKeys.length === 1);
-  const s = summarize(ds, "demo", false);
+  const s = summarize(ds, "lab", false);
   assert.equal(s.resourceCount, 4);
   assert.equal(s.unknownCount, 1);
   assert.ok(s.disclaimers[0].includes("Migration Explorer"));

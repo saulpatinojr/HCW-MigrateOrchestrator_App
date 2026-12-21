@@ -63,9 +63,11 @@ import { API_LIMITS, isAddOnHealth } from "@hybridcloudworks/migration-core/cont
 import * as ui from "@hybridcloudworks/migration-ui";
 const rulesDir = defaultRulesDir();
 if (!rulesDir.replace(/\\\\/g, "/").includes("node_modules/@hybridcloudworks/migration-core/rules")) throw new Error("rules not resolved from the package: " + rulesDir);
-const o = new Orchestrator({ edition: "demo", now: () => new Date("2026-10-04T00:00:00Z") });
+const o = new Orchestrator({ edition: "lab", now: () => new Date("2026-10-04T00:00:00Z") });
 const { assessment, bundle } = await o.assessCsv(readFileSync("sample.csv", "utf8"), { destinationRegion: "westus3", sameTenant: true, sameSubscription: true, downtimeTolerance: "hours" });
 if (!assessment || Object.keys(bundle.files).length < 10) throw new Error("assessment produced no bundle");
+if (assessment.edition !== "lab" || !bundle.files["LAB-NOT-FOR-PRODUCTION.md"]) throw new Error("lab edition not labelled");
+if (new Orchestrator({ edition: "demo" }).edition !== "lab") throw new Error("the deprecated edition name demo is not normalised to lab");
 if (typeof ui.MigrationExplorer !== "function") throw new Error("MigrationExplorer missing from the UI package");
 if (typeof ui.EnterpriseCta !== "function") throw new Error("EnterpriseCta missing from the UI package");
 if (!Array.isArray(ui.AZURE_REGIONS) || ui.regionId("Central US") !== "centralus") throw new Error("region list missing from the UI package");
@@ -81,11 +83,16 @@ console.log("consumer ok:", assessment.decisions?.length ?? Object.keys(bundle.f
 import type { ResourceDecisionRecord, MigrationIntent } from "@hybridcloudworks/migration-core/domain";
 import type { CreateAssessmentRequest, AddOnHealth, AddOnPaneMessage, AddOnPaneState } from "@hybridcloudworks/migration-core/contracts";
 import { ADDON_HEALTH_FIELDS, ADDON_PANE_STATES, isAddOnHealth } from "@hybridcloudworks/migration-core/contracts";
-import { Orchestrator } from "@hybridcloudworks/migration-core/agents";
+import { Orchestrator, AGENTS } from "@hybridcloudworks/migration-core/agents";
+import { demoPrincipal, labPrincipal, gate } from "@hybridcloudworks/migration-core/authorization";
 import { MigrationExplorer, EnterpriseCta, LabApiClient, QuestionnaireForm, AZURE_REGIONS, regionId, csvColumnValues, OTHER_REGION, type MigrationExplorerProps, type EnterpriseCtaProps, type QuestionnaireFormProps, type AzureRegion, type Stage, type MigrationAddOnHealth } from "@hybridcloudworks/migration-ui";
 const intent: Partial<MigrationIntent> = { destinationRegion: "westus3" };
 const req: CreateAssessmentRequest = { csv: "a,b", intent };
-const o: Orchestrator = new Orchestrator({ edition: "demo" });
+const o: Orchestrator = new Orchestrator({ edition: "lab" });
+// The old edition name compiles for one release (deprecated), so a consumer written against it still builds.
+const legacy: Orchestrator = new Orchestrator({ edition: "demo" });
+const labAgents: string[] = AGENTS.filter((a) => a.lab && a.demo).map((a) => a.id);
+const refusals: boolean[] = [gate(labPrincipal("lab"), "production-deploy", "any").allowed, gate(demoPrincipal("demo"), "production-deploy", "any").allowed];
 const pick = (d: ResourceDecisionRecord) => d.disposition;
 const stage: Stage = "upload";
 const paneState: AddOnPaneState = ADDON_PANE_STATES[0];
@@ -99,7 +106,7 @@ const qProps: QuestionnaireFormProps = { onSubmit: (i: Partial<MigrationIntent>)
 const first: AzureRegion | undefined = AZURE_REGIONS[0];
 const rid: string | null = regionId(first?.name);
 const other: string = OTHER_REGION;
-export { qProps, rid, other, QuestionnaireForm, req, o, pick, stage, message, props, ctaProps, fields, check, health, MigrationExplorer, EnterpriseCta };
+export { qProps, rid, other, QuestionnaireForm, req, o, legacy, labAgents, refusals, pick, stage, message, props, ctaProps, fields, check, health, MigrationExplorer, EnterpriseCta };
 `);
   writeFileSync(join(proj, "tsconfig.json"), JSON.stringify({ compilerOptions: { target: "ES2022", module: "Node16", moduleResolution: "Node16", strict: true, jsx: "react-jsx", noEmit: true, skipLibCheck: true, types: [] }, files: ["consumer.ts"] }));
   run("node", [join(ROOT, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.json"], proj);

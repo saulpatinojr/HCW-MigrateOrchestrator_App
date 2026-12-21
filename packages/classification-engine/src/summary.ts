@@ -18,6 +18,6 @@ export function summarize(decisions: ResourceDecisionRecord[], edition: Edition,
     "Dispositions are rule-based recommendations, not an authoritative Microsoft assessment. Validate every conditional or unknown item with an authenticated inspection and the current Microsoft Learn move-support matrix.",
     "Generated Terraform, scripts and runbooks are illustrative and not production-approved until validated (fmt/validate/scan/plan/human approval).",
   ];
-  if (edition === "demo" || !authenticated) disclaimers.unshift("Hybrid Cloud Works Migration Explorer: analysis of an exported inventory only. No Azure tenant was accessed.");
+  if (edition === "lab" || !authenticated) disclaimers.unshift("Hybrid Cloud Works Migration Explorer: analysis of an exported inventory only. No Azure tenant was accessed.");
   return { resourceCount: decisions.length, dispositionTotals, unknownCount, confidenceTotals, complexityBand, keyBlockers, disclaimers };
 }

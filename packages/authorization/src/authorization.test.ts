@@ -1,12 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { demoPrincipal, gate, isAllowed, type Principal } from "./index.js";
+import { EDITION_MAX_LEVEL, demoPrincipal, gate, isAllowed, labPrincipal, type Principal } from "./index.js";
 
-test("demo principal can plan but never execute, regardless of granted level", () => {
-  const p = demoPrincipal("u1");
+test("lab principal can plan but never execute, regardless of granted level", () => {
+  const p = labPrincipal("u1");
+  assert.equal(p.edition, "lab");
   assert.equal(isAllowed(p, "planning"), true);
   assert.equal(isAllowed({ ...p, grantedLevel: "destructive-execution" }, "controlled-execution"), false);
   assert.equal(gate(p, "dns-change", "x").allowed, false);
+});
+
+test("the deprecated demo names still work for one release and mean the lab", () => {
+  const p = demoPrincipal("u1");
+  assert.equal(p.edition, "lab");
+  assert.equal(EDITION_MAX_LEVEL.demo, EDITION_MAX_LEVEL.lab);
+  const legacy: Principal = { id: "old", edition: "demo", grantedLevel: "destructive-execution", approvals: new Set(["dns-change:x"]) };
+  assert.equal(isAllowed(legacy, "controlled-execution"), false);
+  assert.equal(gate(legacy, "dns-change", "x").allowed, false);
 });
 
 test("enterprise execution requires level and explicit approval", () => {

@@ -30,7 +30,7 @@ export const DIMENSION_DISPOSITIONS = [
 ] as const;
 export type DimensionDisposition = (typeof DIMENSION_DISPOSITIONS)[number];
 
-/** Evidence state labels every demo conclusion must carry (§16). */
+/** Evidence state labels every lab-edition conclusion must carry (§16). */
 export const EVIDENCE_STATES = [
   "observed-from-csv",
   "derived-from-resource-id",

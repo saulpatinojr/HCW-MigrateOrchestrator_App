@@ -43,7 +43,7 @@ export class ResourceMoverClient {
   /** Add resources to the collection with their target resource group. Not destructive, but it changes Azure state, so it requires the controlled-execution level (like `ensureCollection` and the ungated `run` actions); no approval is needed. */
   async addResources(principal: Principal, c: MoveCollectionRef, resourceIds: string[], targetResourceGroupId: string): Promise<MoverOperationResult[]> {
     const out: MoverOperationResult[] = [];
-    if (principal.edition !== "enterprise") return resourceIds.map(() => ({ action: "prepare", accepted: false, operationUrl: null, reason: "demo edition cannot execute Azure operations" }));
+    if (principal.edition !== "enterprise") return resourceIds.map(() => ({ action: "prepare", accepted: false, operationUrl: null, reason: "lab edition cannot execute Azure operations" }));
     if (!isAllowed(principal, "controlled-execution")) {
       this.log.warn("resource mover addResources refused", { reason: "controlled-execution level required" });
       return resourceIds.map(() => ({ action: "prepare", accepted: false, operationUrl: null, reason: "controlled-execution level required" }));
@@ -60,7 +60,7 @@ export class ResourceMoverClient {
   /** prepare → initiateMove → commit, or discard. Each is gated; the result records why a call was refused. */
   async run(principal: Principal, c: MoveCollectionRef, action: MoverAction, moveResourceIds: string[]): Promise<MoverOperationResult> {
     const needed = APPROVAL_FOR[action];
-    if (principal.edition !== "enterprise") return { action, accepted: false, operationUrl: null, reason: "demo edition cannot execute Azure operations" };
+    if (principal.edition !== "enterprise") return { action, accepted: false, operationUrl: null, reason: "lab edition cannot execute Azure operations" };
     if (needed) {
       const g = gate(principal, needed, c.name);
       if (!g.allowed) { this.log.warn("resource mover action refused", { action, reason: g.reason }); return { action, accepted: false, operationUrl: null, reason: g.reason }; }
