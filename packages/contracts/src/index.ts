@@ -1,6 +1,6 @@
 import type { Assessment, MigrationIntent, ProgressEvent, ResourceDecisionRecord } from "@amo/domain";
 
-/** API contracts shared by lab-api, appliance-api and web clients. Documented in docs/api/openapi.yaml. */
+/** API contracts shared by lab-api, appliance-api and web clients. The lab API contract is apps/lab-api/openapi.yaml in saulpatinojr/HCW-MigrateOrchestrator_AddOn. */
 
 export interface CreateAssessmentRequest {
   /** Raw CSV text (resources.csv export). Max size enforced server-side. */

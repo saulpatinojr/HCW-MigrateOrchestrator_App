@@ -1,5 +1,9 @@
 # REFACTOR_APP.md: pane-ready explorer and the shared AddOn health contract
 
+> **Paths under `docs/` (2026-12-20).** This plan is a record of 2026-10-10. The `docs/` files it names (ADRs, `docs/product/editions.md`, `docs/release/npm-publishing.md`) moved to the HCW documentation site on 2026-12-20 (<https://docs.hybridcloudworks.com/apps/migrate-orchestrator/>, owner decision); the ADRs are under its [decision records](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/decisions/). The text below is left as written.
+
+> **Edition name (2026-12-21).** Where this record says the lab edition is called `demo` (decision 1 and the lines that follow from it), that has changed: the owner decided the edition is `lab`. The record below is left as written on 2026-10-10.
+
 | | |
 |---|---|
 | Date | 2026-10-10 |
@@ -794,7 +798,7 @@ Success: `gh release list` or the Actions page shows `publish-images` and `relea
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | Keep `edition: "demo"` in the lab API's health or rename it to `web-front` or `lab`? | Keep `demo`. It is an upstream constant (`Orchestrator({ edition: "demo" })`, the confidence cap and `DEMO-NOT-FOR-PRODUCTION.md` key on it), the website's proxy treats the string as opaque, and the two Python AddOns reporting `lab` does not require parity. Revisit only with a major release. |
+| 1 | Keep `edition: "demo"` in the lab API's health or rename it to `web-front` or `lab`? | Keep `demo`. It is an upstream constant (`Orchestrator({ edition: "demo" })`, the confidence cap and `DEMO-NOT-FOR-PRODUCTION.md` key on it), the website's proxy treats the string as opaque, and the two Python AddOns reporting `lab` does not require parity. Revisit only with a major release. **Superseded 2026-12-21:** the owner decided the edition is `lab` ("there is no demo, should be lab"); the engine now says `lab` and `LAB-NOT-FOR-PRODUCTION.md`, and still accepts `"demo"` as an input for one release (`CHANGELOG.md`, Unreleased). |
 | 2 | Move `PoweredBy` and `PARTNERS` out of `MigrationExplorer` and out of the package into `apps/appliance-web`? | Yes, later. The appliance web is the only remaining consumer; removing a published export is a major bump, so do it at `v1.0.0` or the next major, not in `v0.3.0`. The `partners` prop stays meanwhile. |
 | 3 | A separate Turnstile widget for the AddOn, or reuse the site's? | Separate (owner decision, [REVIEW REQUIRED]). The widget is bound to the AddOn's hostname, the secret's boundary is the lab host's vault (`vault_addon_migration_turnstile_secret`) and rotation stays independent of the site's. Nothing in this repository changes either way; the explorer only passes the token it is given. |
 | 4 | Should `/api/health` publish `siteOrigins` for the pane's `postMessage` targets? | Yes, env-driven (`AMO_SITE_ORIGINS`, derived on the lab host from `caddy_frame_ancestors` minus `'self'`), so the image carries no hostnames and one image serves any host. `AddOnHealth.siteOrigins` is required for that reason. |

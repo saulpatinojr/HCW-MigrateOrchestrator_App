@@ -53,8 +53,8 @@ export function buildBundle(a: Assessment): Bundle {
   files["evidence/rules-used.json"] = JSON.stringify({ rulesVersion: a.rulesVersion, rulesChecksum: a.rulesChecksum, ruleIds: rulesUsed }, null, 2) + "\n";
   files["evidence/assumptions.json"] = JSON.stringify({ questionnaireAssumedFields: a.intent.assumedFields, perResource: a.decisions.map((d) => ({ resource: d.displayName, assumptions: d.assumptions })) }, null, 2) + "\n";
   files["evidence/provenance.json"] = JSON.stringify({ inputHash: a.inputHash, applicationVersion: a.applicationVersion, generatedAt: a.createdAt, edition: a.edition, authenticated: a.authenticated, evidenceStates: a.decisions.map((d) => ({ resource: d.displayName, states: [...new Set(d.evidence.map((e) => e.state))] })) }, null, 2) + "\n";
-  if (a.edition === "demo" || !a.authenticated) {
-    files["DEMO-NOT-FOR-PRODUCTION.md"] = `# DEMO — NOT FOR PRODUCTION\n\nThis bundle was produced by the Hybrid Cloud Works Migration Explorer from an exported resource inventory (CSV). No Azure tenant was accessed.\n\n- Dispositions are rule-based illustrations, not an authoritative Azure assessment.\n- Tenant, subscription, network and identity values are placeholders.\n- Scripts are dry-run by default and execution is disabled.\n- Generated Terraform has not been validated, scanned or planned.\n- Confidence is capped because inventory-only evidence cannot establish configuration-dependent facts.\n\nRun the enterprise edition with authenticated discovery for an assessment you can act on.\n`;
+  if (a.edition === "lab" || !a.authenticated) {
+    files["LAB-NOT-FOR-PRODUCTION.md"] = `# LAB: NOT FOR PRODUCTION\n\nThis bundle was produced by the Hybrid Cloud Works Migration Explorer from an exported resource inventory (CSV). No Azure tenant was accessed.\n\n- Dispositions are rule-based illustrations, not an authoritative Azure assessment.\n- Tenant, subscription, network and identity values are placeholders.\n- Scripts are dry-run by default and execution is disabled.\n- Generated Terraform has not been validated, scanned or planned.\n- Confidence is capped because inventory-only evidence cannot establish configuration-dependent facts.\n\nRun the enterprise edition with authenticated discovery for an assessment you can act on.\n`;
   } else {
     files["VALIDATION-STATUS.md"] = `# Validation status\n\nAuthenticated assessment. Generated artifacts remain **not validated** until fmt/validate/scan/plan review and human approval are recorded here.\n`;
   }
@@ -70,11 +70,11 @@ export function buildBundle(a: Assessment): Bundle {
     authenticated: a.authenticated,
     confidenceSummary: a.summary.confidenceTotals,
     validationStatus: "not-validated",
-    productionStatus: a.edition === "demo" ? "non-production" : "pending-validation",
+    productionStatus: a.edition === "lab" ? "non-production" : "pending-validation",
     files: manifestFiles,
   };
   files["manifest.json"] = JSON.stringify(manifest, null, 2) + "\n";
-  files["README.md"] = `# Assessment output ${a.id}\n\n${a.edition === "demo" ? "**DEMO — NOT FOR PRODUCTION.** See DEMO-NOT-FOR-PRODUCTION.md.\n\n" : ""}Generated ${a.createdAt} · input ${a.inputHash.slice(0, 12)} · rules ${a.rulesVersion} · app ${a.applicationVersion}\n\n- reports/ — executive summary, engineering assessment, decisions (CSV/JSON), risks, unknowns\n- terraform/ — illustrative recreate scaffolding (${tf.modulesUsed.length} modules), state-impact/ (removed/import blocks: ARM moves change resource IDs), hcp/ (HCP Terraform workspace), argument-manifest.json\n- scripts/ — dry-run PowerShell and Azure CLI scaffolding\n- runbooks/ — pre-migration, migration, cutover, validation, rollback\n- validation/ — checklist, reconciliation plan, test plan\n- evidence/ — rules used, assumptions, provenance\n- manifest.json — hashes of every file\n`;
+  files["README.md"] = `# Assessment output ${a.id}\n\n${a.edition === "lab" ? "**LAB: NOT FOR PRODUCTION.** See LAB-NOT-FOR-PRODUCTION.md.\n\n" : ""}Generated ${a.createdAt} · input ${a.inputHash.slice(0, 12)} · rules ${a.rulesVersion} · app ${a.applicationVersion}\n\n- reports/: executive summary, engineering assessment, decisions (CSV/JSON), risks, unknowns\n- terraform/: illustrative recreate scaffolding (${tf.modulesUsed.length} modules), state-impact/ (removed/import blocks: ARM moves change resource IDs), hcp/ (HCP Terraform workspace), argument-manifest.json\n- scripts/: dry-run PowerShell and Azure CLI scaffolding\n- runbooks/: pre-migration, migration, cutover, validation, rollback\n- validation/: checklist, reconciliation plan, test plan\n- evidence/: rules used, assumptions, provenance\n- manifest.json: hashes of every file\n`;
   return { files, manifest };
 }
 

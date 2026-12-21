@@ -55,7 +55,7 @@ export function assertProductionConfig(cfg: EnterpriseConfig, env: NodeJS.Proces
   const missing: string[] = [];
   if (!cfg.tenantId) missing.push("AMO_ENTRA_TENANT_ID");
   if (!cfg.clientId) missing.push("AMO_ENTRA_CLIENT_ID");
-  if (missing.length) throw new Error(`refusing to start in production: Entra ID sign-in is not configured (missing ${missing.join(" and ")}); set them as described in docs/deployment/enterprise.md`);
+  if (missing.length) throw new Error(`refusing to start in production: Entra ID sign-in is not configured (missing ${missing.join(" and ")}); set them as described in https://docs.hybridcloudworks.com/apps/migrate-orchestrator/appliance-deployment/`);
 }
 
 /**
@@ -132,10 +132,10 @@ export function createEnterpriseApi(cfg: EnterpriseConfig, deps: ApplianceDeps):
     const fail = (status: number, code: string, message: string) => send(status, { error: { code, message } });
     try {
       if (url.pathname === "/api/health") return send(200, { ok: true, edition: "enterprise", signIn: deps.validator ? "configured" : "not-configured", discovery: deps.discovery.name, persistence: repo.constructor.name, execution: mover ? "resource-mover (gated)" : "not-configured" });
-      if (url.pathname === "/api/agents") return send(200, AGENTS.map(({ id, name, purpose, demo }) => ({ id, name, purpose, enterpriseOnly: !demo })));
+      if (url.pathname === "/api/agents") return send(200, AGENTS.map(({ id, name, purpose, lab }) => ({ id, name, purpose, enterpriseOnly: !lab })));
 
       // Everything below requires a validated Entra token.
-      if (!deps.validator) return fail(401, "unauthenticated", "Entra ID sign-in not configured (AMO_ENTRA_TENANT_ID, AMO_ENTRA_CLIENT_ID); see docs/deployment/enterprise.md");
+      if (!deps.validator) return fail(401, "unauthenticated", "Entra ID sign-in not configured (AMO_ENTRA_TENANT_ID, AMO_ENTRA_CLIENT_ID); see https://docs.hybridcloudworks.com/apps/migrate-orchestrator/appliance-deployment/");
       const v = await deps.validator.validate(req.headers.authorization);
       if (!v.ok) return fail(401, "unauthenticated", v.reason);
       const actor = v.claims.oid;
@@ -144,7 +144,7 @@ export function createEnterpriseApi(cfg: EnterpriseConfig, deps: ApplianceDeps):
       const principal = principalFromClaims(v.claims);
       if (!principal) {
         log.warn("request refused: token has no recognised app role", { oid: actor });
-        return fail(403, "forbidden", "no application role assigned: ask an administrator to assign you one of the Migration.* app roles (docs/deployment/enterprise.md, section 2)");
+        return fail(403, "forbidden", "no application role assigned: ask an administrator to assign you one of the Migration.* app roles (https://docs.hybridcloudworks.com/apps/migrate-orchestrator/appliance-deployment/, section 2)");
       }
 
       // Minimum level for the route, from one table, before any body is read or any repository is touched (ADR-0031).

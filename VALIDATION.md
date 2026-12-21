@@ -14,7 +14,7 @@ docker, network access to Azure/GitHub/Microsoft Learn. Everything below disting
 | Rule corpus | `node apps/cli/dist/main.js rules validate` | 34 rules, 0 issues/duplicates/conflicts/stale; snapshot `1.0.34` matches `rules/snapshots/current.json` |
 | CLI end-to-end (region relocation) | `amo assess … --region westus3 --zip` | 29 resources: 7 native-move, 2 orchestrated, 11 recreate-and-migrate, 6 recreate-only, 2 retain, 1 unknown; 0 safety findings; 44-file bundle + zip |
 | CLI end-to-end (cross-tenant) | `amo assess … --cross-tenant` | 16 recreate-and-migrate, 12 recreate-only, 1 unknown |
-| Demo API smoke | `node apps/lab-api/dist/server.js` + curl | `/api/health` ok, `/` 200, `/api/sample.csv` 200; lifecycle, isolation, 400/413/422/403 paths covered by `api.test.ts` |
+| Lab API smoke | `node apps/lab-api/dist/server.js` + curl | `/api/health` ok, `/` 200, `/api/sample.csv` 200; lifecycle, isolation, 400/413/422/403 paths covered by `api.test.ts` |
 | Golden files | `npm run goldens:update` then golden test | deterministic (fixed clock, IDs normalised) |
 | Repository ZIP | `bash scripts/package-repository.sh` | created and listed; excluded-path leak check passed (see bottom) |
 
@@ -26,7 +26,7 @@ docker, network access to Azure/GitHub/Microsoft Learn. Everything below disting
 - **Terraform generation:** modular scaffolding for 16 resource types; import blocks and drift detection deliberately deferred (ADR-0012). Generated output was **not** run through `terraform validate` here (binary absent); `iac-validate.yml` covers the repository's own Terraform in CI.
 - **Infrastructure:** `Dockerfile.demo`, compose files, Caddyfile, VPS Terraform and cloud-init were **not** built or applied (no docker/terraform). Base images are now pinned by digest (ticket #49) and GitHub Actions by commit SHA (superseding this note, which dates from the first build).
 - **PowerShell:** `scripts/package-repository.ps1` and generated `.ps1` scaffolding were not executed (no pwsh). Bash equivalents were executed.
-- **Demo UX:** 27 of 29 §18 items present; "Open in Coder" and the guided lab appear only when a workspace provider is configured.
+- **Lab UX:** 27 of 29 §18 items present; "Open in Coder" and the guided lab appear only when a workspace provider is configured.
 - **Observability:** structured redacted logging implemented; OpenTelemetry exporter not wired (ADR-0014).
 
 ## Sprint 1 additions (2026-10-03)
@@ -342,7 +342,7 @@ These are the checks that still need a machine with Docker, Terraform or an Azur
 3. Packaging: `pwsh -File scripts/package-repository.ps1` (or `bash scripts/package-repository.sh`); `pwsh -Command "Invoke-ScriptAnalyzer <bundle>/scripts/powershell/Invoke-ArmMove.ps1"` on a generated bundle.
 4. Rules: verify every rule URL and support state, then `npm run rules:validate`, `amo rules report` and `amo rules snapshot`.
 5. Repository settings: actions are pinned by commit and the main branch and release tags are protected (rulesets created 2026-10-24 by the `repository-admin` workflow); base images are pinned by digest (ticket #49, 2026-10-24).
-6. Seed the GitHub Copilot review handshake PRs listed in `docs/governance/github-copilot-code-reviewer-pack-VALIDATION_REPORT.md`.
+6. Seed the GitHub Copilot review handshake PRs listed in the review pack's validation report, now on the HCW documentation site: https://docs.hybridcloudworks.com/apps/migrate-orchestrator/history/review-pack-validation-report/.
 
 ## Learn report: reviewed disagreements and doubly quoted tables (2026-11-23)
 
@@ -379,3 +379,30 @@ The lab web, Playwright end-to-end and Coder template checks that used to be lis
 - **Plan evidence read on 2026-12-20:** `gh api repos/saulpatinojr/HCW-MigrateOrchestrator_App` (`security_and_analysis`: secret scanning and push protection enabled), `.../private-vulnerability-reporting` (`enabled: true`), `.../rulesets` (25778324 `Protect main` and 25778331 `Protect release tags`, both active), `.../dependabot/alerts` (alert 3, esbuild, fixed 2026-10-10), `.../releases/tags/v0.3.0` and `v0.4.3` (both tarballs attached); `npm audit` (0 vulnerabilities); the AddOn's `main` (`package.json` pins the `v0.4.3` tarballs; `apps/lab-web/src/PaneApp.tsx`; the lab API's rate-limit and overload tests); the website's `main` (`lab-host/ansible/group_vars/all.yml` row `migration`, `frontend/src/pages/tools/MigrationPage.jsx`).
 - **Not executed:** the Windows case of the rule path and of `npm run clean` on a Windows machine (the rule path is tested with `path.win32`; the clean script uses only `fs` and `path`).
 - **Limits:** `addResources` asks for the level only, like `ensureCollection` asks for its approval by collection name; approvals and targets are still keyed by the collection name alone, not its full scope (`WORKING-PLAN.md`, Phase 1).
+
+## Documentation moved to the HCW documentation site (2026-12-20)
+
+Owner decision 2026-12-20: the wiki is retired and `docs/` is not for documentation. The 54 files under `docs/` were
+removed; the long-form pages now live at <https://docs.hybridcloudworks.com/apps/migrate-orchestrator/> (written in
+`docs/apps/migrate-orchestrator/` of `saulpatinojr/HCW-HybridCloudWorks`), and the requirement ledger and traceability
+matrix, which tests read, moved to the root `REQUIREMENTS.md`.
+
+| Check | Command | Result |
+|---|---|---|
+| Build and full suite | `npm test` (Node 26.15) | **590 passed, 0 failed** |
+| Rule corpus | `npm run rules:validate` | 35 rules; snapshot `1.1.35` |
+| Packed consumer | `npm run packages:verify` | passed (29 decisions/files) |
+| Docs location guard | `npm run docs:check` | no documentation under `docs/`, no `wiki/` folder |
+| Site pages | `mkdocs build --strict` in the website repository, with the new pages in the nav | no warnings |
+
+**Not checked here:** the site's own CI on the pull request that adds the pages (the website repository's change is
+committed by another session), and the two answers on bestpractices.dev that still point at the removed folder (the
+owner edits those). Three security tests that used to compare the deployment guide with the code
+(`cors-allow-list`, `self-approval-default`, `terraform-role-and-firewalls`) now check only the code and the example
+files, because the guide is no longer in this repository.
+
+## The lab edition is called `lab` (2026-12-21)
+
+- **What changed:** the `Edition` type is `"enterprise" | "lab"`; `"demo"` is accepted as a deprecated input for one release and normalised to `"lab"` (`normalizeEdition` in `packages/domain/src/edition.ts`); the bundle file is `LAB-NOT-FOR-PRODUCTION.md`. Details in `CHANGELOG.md` (Unreleased).
+- **Executed (Linux sandbox, Node 26.15.0):** `npm run typecheck`: clean; `npm run goldens:update`: four golden files changed, only in the renamed strings; `npm test`: 593 passed, 0 failed; `npm run rules:validate`: 35 rules, snapshot 1.1.35 (unchanged); `npm run packages:verify`: passed, and its strict consumer now also compiles `new Orchestrator({ edition: "demo" })`, `demoPrincipal` and `AgentDefinition.demo` against the packed declarations; `npm run docs:check`: passed.
+- **Not executed:** the AddOn's own suite against this engine (it adopts the next release through `core-update`); its tests that assert `DEMO-NOT-FOR-PRODUCTION.md` or `edition: "demo"` will need the new strings then.

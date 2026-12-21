@@ -23,6 +23,7 @@
     "test:only": "node --test \"packages/*/dist/**/*.test.js\" \"apps/*/dist/**/*.test.js\" \"tests/**/*.test.mjs\"",
     "typecheck": "tsc -b tsconfig.build.json && tsc -p apps/appliance-web/tsconfig.json",
     "rules:validate": "node apps/cli/dist/main.js rules validate",
+    "docs:check": "node scripts/check-docs-location.mjs",
     "rules:report": "node apps/cli/dist/main.js rules report",
     "assess:sample": "node apps/cli/dist/main.js assess --csv samples/resources-csv/sample-resources.csv --out ./.local/assessment-output --region westus3",
     "goldens:update": "node scripts/generate-goldens.mjs",

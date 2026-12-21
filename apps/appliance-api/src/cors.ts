@@ -28,7 +28,7 @@ export function parseAllowedOrigins(value: string | undefined): string[] {
   const origins: string[] = [];
   for (const raw of value.split(",")) {
     const entry = raw.trim();
-    const bad = (why: string): never => { throw new Error(`refusing to start: ${ALLOWED_ORIGINS_VAR} entry ${JSON.stringify(entry)} ${why}; it takes a comma-separated list of exact origins such as https://app.example.com (docs/deployment/enterprise.md)`); };
+    const bad = (why: string): never => { throw new Error(`refusing to start: ${ALLOWED_ORIGINS_VAR} entry ${JSON.stringify(entry)} ${why}; it takes a comma-separated list of exact origins such as https://app.example.com (see https://docs.hybridcloudworks.com/apps/migrate-orchestrator/appliance-deployment/)`); };
     if (entry === "") bad("is empty (a stray comma?)");
     if (entry.includes("*")) bad("contains a wildcard, which is never accepted");
     if (entry.toLowerCase() === "null") bad("is the opaque origin \"null\", which is never accepted");

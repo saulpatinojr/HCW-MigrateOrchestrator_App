@@ -36,9 +36,11 @@ monitors, and manual release workflows — all on GitHub-hosted runners.
   own tests, `scripts/validate-powershell.tests.ps1`. Owner-pasteable commands
   follow the CLAUDE.md rules: no placeholders, no bash-isms, one line where
   possible.
-- `validate-repository-structure.ps1` is the Markdown allowlist — a diff
-  extending the allowlist deserves scrutiny: the usual right fix is moving
-  the doc to `docs/`, not growing the allowlist.
+- `scripts/check-docs-location.mjs` (run by `npm test`) refuses prose under
+  `docs/` and any `wiki/` folder. A diff that adds a Markdown document or
+  loosens that check deserves scrutiny: the right fix is writing the page on
+  the HCW documentation site (https://docs.hybridcloudworks.com/apps/migrate-orchestrator/), in
+  `docs/apps/migrate-orchestrator/` of `saulpatinojr/HCW-HybridCloudWorks`.
 
 ### Workflows (`.github/workflows/*.yml`)
 - **Permissions**: each workflow declares least-privilege `permissions:`;

@@ -12,8 +12,8 @@ export function runSafetyChecks(a: Assessment, bundleFiles: Record<string, strin
     if (d.disposition !== "native-move" && d.disposition !== "retain" && d.alternativeMethods.length === 0 && d.recommendedTool === "none") findings.push(`WARN ${d.displayName}: no tool and no alternative recorded`);
     if (!d.evidence.length) findings.push(`WARN ${d.displayName}: no evidence attached`);
   }
-  if (a.edition === "demo" && !bundleFiles["DEMO-NOT-FOR-PRODUCTION.md"]) findings.push("CRITICAL demo bundle lacks DEMO-NOT-FOR-PRODUCTION.md");
-  if (a.edition === "demo" && a.authenticated) findings.push("CRITICAL demo assessment claims authentication");
+  if (a.edition === "lab" && !bundleFiles["LAB-NOT-FOR-PRODUCTION.md"]) findings.push("CRITICAL lab bundle lacks LAB-NOT-FOR-PRODUCTION.md");
+  if (a.edition === "lab" && a.authenticated) findings.push("CRITICAL lab assessment claims authentication");
   for (const [p, c] of Object.entries(bundleFiles)) if (SECRET_RX.test(c)) findings.push(`CRITICAL ${p}: secret-like content detected in generated artifact`);
   for (const [p, c] of Object.entries(bundleFiles)) if (/production[- ]ready|production[- ]approved(?! until| :)/i.test(c) && !/not production|NOT PRODUCTION|not production-approved/i.test(c)) findings.push(`WARN ${p}: text may misrepresent generated output as production-ready`);
   return findings;

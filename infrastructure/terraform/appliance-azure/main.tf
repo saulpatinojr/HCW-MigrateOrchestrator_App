@@ -530,7 +530,7 @@ resource "azuread_service_principal" "api" {
 }
 
 # Optional, declarative role assignments (var.app_role_assignments, empty by default). Anyone not listed there is assigned
-# in the Entra portal instead; the steps are in docs/deployment/enterprise.md.
+# in the Entra portal instead; the steps are in the appliance deployment guide, https://docs.hybridcloudworks.com/apps/migrate-orchestrator/appliance-deployment/.
 resource "azuread_app_role_assignment" "api" {
   for_each            = var.app_role_assignments
   app_role_id         = azuread_service_principal.api.app_role_ids[each.value.role]

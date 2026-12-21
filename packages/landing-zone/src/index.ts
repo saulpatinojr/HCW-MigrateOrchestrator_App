@@ -21,7 +21,7 @@ export const SAMPLE_PROFILE: LandingZoneProfile = {
   budgetNotes: [],
 };
 
-/** Build a profile from questionnaire answers (demo) — never claims validation (§15). */
+/** Build a profile from questionnaire answers (lab edition); never claims validation (§15). */
 export function profileFromIntent(intent: MigrationIntent): LandingZoneProfile {
   const base = { ...SAMPLE_PROFILE, source: "questionnaire" as const, profileId: "questionnaire-derived", label: "Derived from questionnaire answers (unvalidated)" };
   base.mode = intent.existingLandingZone === true ? "existing" : intent.existingLandingZone === false ? "greenfield" : "custom";
