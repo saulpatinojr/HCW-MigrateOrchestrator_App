@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Docs (2026-12-21): **the README's image table and the working plan list `v0.4.4`.** Its appliance image is `sha256:0703769e6cd658a680f9fd25527425115599cf43647b09fe634c8fbea37229e4` (read from the publish-images run's log), and the working plan records that the `v0.4.4` release carried its provenance file through every release job. No behaviour changes.
+
 ## 0.4.4 — 2026-12-21
 
 The edition the website's lab add-on runs is now called `lab` in every assessment, file and message (it was `demo`), with one release in which the old `demo` names still work; the bundle's warning file is `LAB-NOT-FOR-PRODUCTION.md`. Also in this release: the workspace-provider error links the Coder page on the HCW documentation site and names all three settings it needs, rule file paths use forward slashes on Windows too, adding resources to a Resource Mover collection needs the controlled-execution level, `npm run typecheck` really checks types, and the development tools moved to fast-check 5. Details in the entries below.

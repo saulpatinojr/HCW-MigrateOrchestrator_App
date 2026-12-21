@@ -187,6 +187,7 @@ Tags with an appliance image, read from Docker Hub on 2026-12-18:
 | `v0.4.0` | `sha256:b93797b971a013cef83e8f7db5a0f8aa6f3fadbec2805c26674ca280b20a2cea`. Do not deploy it to Azure: it cannot start against an Azure database (fixed in `v0.4.1`) |
 | `v0.4.1` | `sha256:38a8b58436fe75d195119b3e085e0251c8891df42ba80a4a7dddff769668098d` |
 | `v0.4.3` | `sha256:38221486b9c77b44a42afaf654ad590d9ad062b1137d28f7149870751349886b`. `v0.4.2` has none: the release check refused its commit |
+| `v0.4.4` | `sha256:0703769e6cd658a680f9fd25527425115599cf43647b09fe634c8fbea37229e4` |
 
 To check a tag, open the [publish-images runs](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/publish-images.yml),
 confirm the run for it says "success", and verify the digest the run printed (bash or PowerShell):
