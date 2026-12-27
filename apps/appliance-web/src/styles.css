@@ -1,4 +1,14 @@
 @import "tailwindcss";
+@import "./theme.css";
+@import "./suite.css";
+@import "./explorer.css";
 /* Scan the shared UI package (consumed from the workspace symlink) so its utility classes are generated. */
 @source "../../../node_modules/@amo/ui/dist";
 @source "../../../node_modules/@amo/ui/src";
+/*
+ * The HCW app look: theme.css (colors, font, corners) and suite.css (the parts) are the same files in every HCW app, and
+ * explorer.css fits them to the explorer's parts. It is the same file in HCW-MigrateOrchestrator_AddOn.
+ */
+
+/* Signed out there are no places, so the page needs no room for their bar. */
+body:not(:has(.places)) { padding: 0; }

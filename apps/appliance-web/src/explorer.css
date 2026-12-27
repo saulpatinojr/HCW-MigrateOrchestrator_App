@@ -1,0 +1,252 @@
+/*
+ * The HCW app look for the pages built from the migration explorer's parts
+ * (React, Tailwind). The same file in HCW-MigrateOrchestrator_AddOn and _App.
+ *
+ * Colors, corners and the font come from theme.css, the shared parts from
+ * suite.css. The explorer's parts carry Tailwind color names; this file points
+ * those names at the shared colors, so a part looks right in both apps without
+ * naming a color of its own. The shared colors answer to light and dark
+ * themselves, so Tailwind's own `dark:` classes are switched off.
+ */
+@custom-variant dark (&:where([data-tailwind-dark] *));
+
+@theme inline {
+  --font-sans: var(--font);
+  --font-mono: var(--mono);
+  --background-color-white: var(--card);
+  --text-color-white: var(--on-primary);
+  --color-slate-50: var(--low);
+  --color-slate-200: var(--line);
+  --color-slate-400: var(--ink-2);
+  --color-slate-500: var(--ink-2);
+  --color-slate-600: var(--ink-2);
+  --color-sky-700: var(--primary);
+  --color-emerald-700: var(--good);
+  --color-amber-600: var(--warn);
+  --color-amber-700: var(--warn);
+  --color-red-700: var(--bad);
+  --text-xs: 14px;
+  --text-xs--line-height: 20px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
+}
+
+/* ---------- The parts of a page ---------- */
+main :is(section, form, aside) {
+  padding: 24px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+@media (width >= 768px) {
+  main :is(section, form, aside) {
+    padding: 32px;
+  }
+}
+
+main .places {
+  margin-bottom: 24px;
+}
+
+main :is(section, form, aside) > h2 {
+  margin-bottom: 16px;
+}
+
+/* What the tool is and is not, and what to know before you act. */
+main .bg-amber-50 {
+  padding: 16px 24px;
+  border: 0;
+  border-radius: var(--r-in);
+  background: var(--soft);
+  color: var(--on-soft);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+main [role='alert'] {
+  max-width: none;
+  color: var(--bad);
+}
+
+/* ---------- Things to press and fill in ---------- */
+button.border {
+  background: var(--soft);
+  color: var(--on-soft);
+}
+
+button.border-red-700 {
+  border: 1px solid var(--bad);
+  background: transparent;
+  color: var(--bad);
+}
+
+button:is(.border, .border-red-700)[disabled] {
+  border-color: transparent;
+  background: var(--mid);
+  color: var(--ink-2);
+}
+
+button.link {
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  color: var(--primary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+button[disabled] {
+  opacity: 1;
+}
+
+[role='tablist'] {
+  gap: 4px;
+}
+
+button[role='tab'] {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 0;
+  background: var(--mid);
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+button[role='tab'][data-state='active'] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+a.bg-sky-700 {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  padding: 8px 24px;
+  border-radius: var(--r-btn);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+main label {
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* A long question wraps upward, so the boxes in a row stay level. */
+main .grid > :is(label, div:has(> label)) {
+  justify-content: end;
+}
+
+main :is(select, input:not([type='checkbox'], [type='file'])) {
+  max-width: 100%;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-field);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+
+main ::placeholder {
+  color: var(--ink-2);
+}
+
+main input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--primary);
+}
+
+main .border-dashed {
+  padding: 40px 24px;
+  border-color: var(--edge);
+  border-radius: var(--r-in);
+  background: var(--low);
+}
+
+main .border-dashed label {
+  color: var(--primary);
+  font-size: inherit;
+}
+
+main .border-dashed:is(:hover, .bg-slate-50) {
+  border-color: var(--primary);
+  background: var(--soft);
+  color: var(--on-soft);
+}
+
+main .border-dashed:is(:hover, .bg-slate-50) label {
+  color: inherit;
+}
+
+/* ---------- Results ---------- */
+main .overflow-auto {
+  border-radius: var(--r-in);
+}
+
+main .bg-slate-50:has(> b) {
+  padding: 16px;
+  border-radius: var(--r-in);
+}
+
+main .bg-slate-50 > b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 32px;
+}
+
+main .bg-slate-50 > b + span {
+  color: var(--ink-2);
+}
+
+.rounded-full.border {
+  white-space: nowrap;
+}
+
+tbody tr[tabindex]:focus-visible {
+  outline-offset: -2px;
+}
+
+main details {
+  padding: 12px 24px;
+  border: 0;
+  border-radius: var(--r-in);
+  background: var(--low);
+}
+
+[role='dialog'] {
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--ink);
+}
+
+[role='dialog'] > h2 {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+[role='dialog'] dl {
+  gap: 8px 16px;
+}
+
+@media (width < 640px) {
+  [role='dialog'] dl {
+    grid-template-columns: 1fr;
+  }
+}

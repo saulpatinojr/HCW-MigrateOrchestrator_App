@@ -9,7 +9,7 @@ export function ProgressList({ events, pending }: { events: ProgressEvent[]; pen
       <ol className="space-y-1 text-sm">
         {(events.length ? events : steps.map((m) => ({ message: m, status: pending ? "started" : "completed", agent: "", at: "" }) as ProgressEvent)).map((e, i) => (
           <li key={i} className={e.status === "failed" ? "text-red-700" : e.status === "completed" ? "text-emerald-700" : "text-slate-500"}>
-            {e.status === "completed" ? "✓" : e.status === "failed" ? "✗" : "…"} {e.message}{e.agent ? <span className="text-slate-400"> · {e.agent}</span> : null}
+            {e.status === "completed" ? "✓" : e.status === "failed" ? "✗" : "…"} {e.message}{e.agent ? <span className="text-slate-400">, {e.agent}</span> : null}
           </li>
         ))}
       </ol>
