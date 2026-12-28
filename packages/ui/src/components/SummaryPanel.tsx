@@ -20,7 +20,7 @@ export function SummaryPanel({ summary: s, expiresAt, onDownload, onDelete, onOp
       </div>
       <div className="rounded-xl border border-amber-400 bg-amber-50 dark:bg-amber-950 p-3 text-sm text-amber-900 dark:text-amber-100">
         {s.disclaimers.map((d) => <p key={d}>{d}</p>)}
-        {s.keyBlockers.length > 0 && <p><strong>Key blockers:</strong> {s.keyBlockers.join(" · ")}</p>}
+        {s.keyBlockers.length > 0 && <p><strong>Key blockers:</strong> {s.keyBlockers.join("; ")}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <button className="rounded-lg bg-sky-700 px-4 py-2 text-white" onClick={onDownload}>Download output bundle (.zip)</button>

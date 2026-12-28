@@ -11,4 +11,9 @@ retrieval dates. Microsoft, Azure, Entra and related marks are trademarks of Mic
 affiliated with or endorsed by Microsoft. Generated Terraform, scripts and runbooks are illustrative and not
 production-approved.
 
+The appliance page's design files (apps/appliance-web/src/theme.css, suite.css and explorer.css) and logo
+(apps/appliance-web/public/logo.svg) are Hybrid Cloud Works' own, shared by the HCW apps. The page serves the Figtree font
+(apps/appliance-web/src/figtree.woff2), Copyright 2022 The Figtree Project Authors, under the SIL Open Font License 1.1;
+its full text is in apps/appliance-web/public/figtree-OFL.txt and is served with the page.
+
 The .github/ GitHub Copilot Code Reviewer pack is the owner's own prior work (its provenance: https://docs.hybridcloudworks.com/apps/migrate-orchestrator/history/review-pack-validation-report/).
