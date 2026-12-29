@@ -1,11 +1,11 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="MigrateOrchestrator by Hybrid Cloud Works: for every Azure resource, how it moves, what to check first, and the evidence behind the answer. The art shows resources moving from a source estate to a destination in three waves, with one left for validation." width="100%">
+  <img src=".github/assets/banner.svg" alt="MigrateOrchestrator banner in the app's own pink: the Hybrid Cloud Works logo and name, the product name and the words 'For every Azure resource: how it moves, what to check first, and the evidence behind the answer', beside resources moving from a source estate to a destination, with one left for validation. It has a light and a dark version." width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/ci.yml"><img src="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/ci.yml/badge.svg" alt="ci workflow status"></a>
   <a href="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/security.yml"><img src="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/security.yml/badge.svg" alt="security workflow status"></a>
-  <a href="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases"><img src="https://img.shields.io/github/v/release/saulpatinojr/HCW-MigrateOrchestrator_App?label=release&color=8B5CF6" alt="latest release"></a>
+  <a href="https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases"><img src="https://img.shields.io/github/v/release/saulpatinojr/HCW-MigrateOrchestrator_App?label=release&color=8C3458" alt="latest release"></a>
   <a href="https://docs.hybridcloudworks.com/apps/migrate-orchestrator/decisions/0029-node-26-runtime-floor/"><img src="https://img.shields.io/badge/node-%3E%3D26-339933?logo=node.js&logoColor=white" alt="Node 26 or newer"></a>
   <a href="https://hub.docker.com/r/hybridcloudworks/img-mo-appliance-app"><img src="https://img.shields.io/badge/docker.io-hybridcloudworks%2Fimg--mo--appliance--app-2496ED?logo=docker&logoColor=white" alt="appliance image on Docker Hub"></a>
   <a href="https://www.bestpractices.dev/projects/17019"><img src="https://www.bestpractices.dev/projects/17019/badge" alt="OpenSSF Best Practices"></a>

@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Docs (2026-12-29): **the README pictures have the new HCW app look.** The banner (`.github/assets/banner.svg`) is redrawn in MigrateOrchestrator's own pink, with the Raincloud logo and the Figtree lettering, and it follows the reader's light or dark setting. The banner's description and the badge colors follow. No behavior changes.
+
 ## 0.5.0 — 2026-12-28
 
 The appliance page gets the look that the Hybrid Cloud Works website and every HCW app now share: the Raincloud logo, MigrateOrchestrator's own pink and the Figtree font. The explorer components in `@hybridcloudworks/migration-ui` write facts on one line with commas; no prop, export or class changes. The rules are unchanged; they were compared with the move-support list on Microsoft Learn again on 2026-12-28. Assessments, the bundle, the API and the settings are otherwise the same as in 0.4.4.
