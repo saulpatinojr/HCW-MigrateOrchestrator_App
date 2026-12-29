@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-28
+
+The appliance page gets the look that the Hybrid Cloud Works website and every HCW app now share: the Raincloud logo, MigrateOrchestrator's own pink and the Figtree font. The explorer components in `@hybridcloudworks/migration-ui` write facts on one line with commas; no prop, export or class changes. The rules are unchanged; they were compared with the move-support list on Microsoft Learn again on 2026-12-28. Assessments, the bundle, the API and the settings are otherwise the same as in 0.4.4.
+
 - Appliance web (2026-12-27, the owner's request for one design across the website and the app family): **the appliance page has the new HCW app look.** It carries the Raincloud logo, MigrateOrchestrator's own color (pink), the Figtree font, and the same corners and spacing as hybridcloudworks.com and the other apps, in light and dark. The parts of the page (Assess, History, Resources, Waves, Execute) stand in a bar at the side, and along the foot of a phone. `apps/appliance-web/src/theme.css` and `suite.css` are the same files in every HCW app; `explorer.css` is the same file in the AddOn and fits them to the shared explorer components. What the page does, asks for and sends is unchanged.
 - Explorer components (2026-12-27): facts in one line are joined with commas instead of dots and dashes in the resource detail, the progress list and the summary's key blockers. This reaches the AddOn at the next release; no prop, export or class changes.
 - Docs (2026-12-21): **the README's image table and the working plan list `v0.4.4`.** Its appliance image is `sha256:0703769e6cd658a680f9fd25527425115599cf43647b09fe634c8fbea37229e4` (read from the publish-images run's log), and the working plan records that the `v0.4.4` release carried its provenance file through every release job. No behaviour changes.
