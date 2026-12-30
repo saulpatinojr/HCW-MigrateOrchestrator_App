@@ -71,7 +71,7 @@ test("release-cli: one ordered path, check first, every build waits for it", () 
   assert.deepEqual(needs(j["verify-attestations"]), ["check", "attest"]);
   assert.deepEqual(needs(j.release), ["check", "inventory", "attest", "verify-attestations"]);
   assert.deepEqual(needs(j["post-release"]), ["check", "release"]);
-  assert.match(text(RELEASE), /^on:\n {2}push:\n {4}tags: \["v\*"\]\n {2}workflow_dispatch:/m);
+  assert.match(text(RELEASE), /^on:\n {2}push:\n {4}tags: \["v\[0-9\]\+\.\[0-9\]\+\.\[0-9\]\+"\]\n {2}workflow_dispatch:/m);
   assert.match(text(RELEASE), /^concurrency:\n {2}group: release-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: false$/m);
 });
 
@@ -313,7 +313,7 @@ test("publish-images: no expression is expanded inside a run script, and the bui
   assert.match(j, /env: \{ DIGEST: "\$\{\{ steps\.build\.outputs\.digest \}\}" \}\n\s+run: echo "\$\{IMAGE\}@\$\{DIGEST\}"/);
 });
 
-test("publish-images: one build, pushed by digest, that digest scanned, and only then tagged and attested (follow-up of issue 83)", () => {
+test("publish-images: one build, pushed by digest, that digest scanned, then attested, and tagged last (follow-up of issue 83)", () => {
   const j = jobs(text("publish-images.yml"))["build-scan-publish"];
   const c = code("publish-images.yml");
   assert.equal([...j.matchAll(/docker\/build-push-action@/g)].length, 1, "the image is built once on the tag path");
@@ -323,10 +323,98 @@ test("publish-images: one build, pushed by digest, that digest scanned, and only
   const scan = j.indexOf("aquasecurity/trivy-action@");
   const tag = j.indexOf("docker buildx imagetools create");
   const attest = j.indexOf("actions/attest-build-provenance@");
-  assert.ok(build > 0 && build < scan && scan < tag && tag < attest, "build by digest, scan, tag, attest, in that order");
+  // The tag comes last: the version tag is what publishes the version, and once it exists a re-run is refused. An
+  // attestation made after the tag could fail and leave a published version that no re-run could attest.
+  assert.ok(build > 0 && build < scan && scan < attest && attest < tag, "build by digest, scan, attest, tag, in that order");
+  assert.equal([...j.matchAll(/docker buildx imagetools create/g)].length, 1, "the tags are given in one place");
+  const meta = steps(j).find((s) => /docker\/metadata-action@/.test(s));
+  assert.match(meta, /tags: \|\n\s+type=semver,pattern=v\{\{version\}\}\n\s+type=sha\n/, "the version tag is listed first, so it is the first tag given");
   assert.match(j, /image-ref: "\$\{\{ env\.IMAGE \}\}@\$\{\{ steps\.build\.outputs\.digest \}\}"/, "the scan reads the pushed digest");
   assert.doesNotMatch(j, /^\s+tags: \$\{\{ steps\.meta\.outputs\.tags \}\}/m, "the build itself pushes no tag");
   assert.match(j, /docker buildx imagetools create "\$\{args\[@\]\}" "\$\{IMAGE\}@\$\{DIGEST\}"/);
+});
+
+/** The tag filter of the three workflows a tag starts: vMAJOR.MINOR.PATCH only, as HCW-CloudCrawler_App and HCW-CloudAssessor_App write it. */
+const TAG_FILTER = '    tags: ["v[0-9]+.[0-9]+.[0-9]+"]';
+
+test("only a vMAJOR.MINOR.PATCH tag starts the three workflows a tag starts", () => {
+  for (const name of [RELEASE, NPM, "publish-images.yml"]) {
+    const top = code(name).split("\njobs:\n")[0];
+    assert.ok(top.includes(`\non:\n  push:\n${TAG_FILTER}\n  workflow_dispatch:`), `${name}: the tag filter changed`);
+    assert.equal([...top.matchAll(/^ {4}tags:/gm)].length, 1, `${name}: one tag filter`);
+    assert.doesNotMatch(top, /tags: \["v\*"\]|branches:|pull_request|schedule:|release:/, `${name}: a new trigger needs its own look at the guards`);
+  }
+  // GitHub's filter patterns are globs, not regular expressions: `+` means "one or more of the character before it".
+  // What the filter must let through and keep out, checked with the same rule written as a regular expression.
+  const filter = /^v[0-9]+\.[0-9]+\.[0-9]+$/;
+  for (const tag of ["v0.5.0", "v1.2.3", "v10.20.30"]) assert.match(tag, filter);
+  for (const tag of ["vtest", "v1.2", "v1.2.3-rc.1", "v1.2.3.4", "1.2.3", "engine-v1.2.3"]) assert.doesNotMatch(tag, filter);
+});
+
+/**
+ * A published image version never changes. "Re-run jobs" on an old publish-images run keeps the tag, and every build
+ * applies Debian's security upgrade, so without a check a re-run would build a different image and move the version tag
+ * to it. The step below asks Docker Hub first (scripts/refuse-published-tag.sh; tests/release/refuse-published-tag.test.mjs
+ * holds the script's three answers) and stops the job when the version is there or when it cannot tell.
+ */
+const REFUSE_STEP = 'run: bash scripts/refuse-published-tag.sh "${IMAGE}:${REF_NAME}"';
+
+test("publish-images: the tag job asks whether the version is already published before it logs in, builds or pushes", () => {
+  const j = jobs(text("publish-images.yml"));
+  const publish = steps(j["build-scan-publish"]);
+  const at = publish.findIndex((s) => s.includes("scripts/refuse-published-tag.sh"));
+  assert.ok(at > 0, "the step is in the tag job");
+  const step = publish[at];
+  assert.match(step, /^ {6}- name: This version is not already published \(a published image tag is never moved\)\n/);
+  assert.ok(step.includes('        env: { REF_NAME: "${{ github.ref_name }}" }\n'), "the tag comes in through env, never inside the script line");
+  assert.ok(step.includes(`        ${REFUSE_STEP}\n`));
+  // nothing can switch the step off or let the job go on after it failed
+  assert.doesNotMatch(step, /^\s+if:|continue-on-error|\|\||; *true/m);
+  assert.doesNotMatch(head(j["build-scan-publish"]), /continue-on-error/);
+  for (const later of publish.slice(at + 1)) assert.doesNotMatch(later, /if:\s*(always|failure|cancelled)\(\)|!cancelled\(\)|continue-on-error/, "no later step runs after the refusal");
+  // it needs the script, so the checkout comes first; everything that reaches Docker Hub comes after it
+  const first = (pattern) => publish.findIndex((s) => pattern.test(s));
+  assert.ok(first(/actions\/checkout@/) < at, "the script is read from the checkout");
+  for (const [what, pattern] of [
+    ["the first login", /docker\/login-action@/],
+    ["the build", /docker\/build-push-action@/],
+    ["the scan", /aquasecurity\/trivy-action@/],
+    ["the attestation", /actions\/attest-build-provenance@/],
+    ["the tag", /docker buildx imagetools create/],
+  ]) {
+    assert.ok(first(pattern) > at, `${what} comes after the question`);
+  }
+  // It is in the tag job itself, not only in `check`: "Re-run failed jobs" runs only the jobs that failed, so a re-run
+  // of this job alone must meet the question too. The manual run pushes nothing, so it does not ask.
+  assert.equal([...code("publish-images.yml").matchAll(/refuse-published-tag\.sh/g)].length, 1, "asked once, in the tag job");
+  assert.doesNotMatch(j.check, /refuse-published-tag\.sh/);
+  assert.doesNotMatch(j.rehearse, /refuse-published-tag\.sh/);
+  // the image name the script is given is the one the job pushes to, and the tag is the pushed tag
+  assert.match(code("publish-images.yml"), /^env:\n {2}IMAGE: docker\.io\/hybridcloudworks\/img-mo-appliance-app$/m);
+});
+
+test("publish-images: the already-published checks fail on a mutation (the tests would notice)", () => {
+  const body = text("publish-images.yml");
+  const publishSteps = (b) => steps(jobs(b)["build-scan-publish"]);
+  const asked = (b) => publishSteps(b).findIndex((s) => s.includes(`        ${REFUSE_STEP}\n`));
+  const built = (b) => publishSteps(b).findIndex((s) => /docker\/build-push-action@/.test(s));
+  assert.ok(asked(body) > 0 && asked(body) < built(body));
+  // the step removed, or its script line pointed at another tag
+  const gone = body.replace(/ {6}- name: This version is not already published[^\n]*\n {8}env:[^\n]*\n {8}run:[^\n]*\n/, "");
+  assert.notEqual(gone, body);
+  assert.equal(asked(gone), -1);
+  assert.equal(asked(body.replace('"${IMAGE}:${REF_NAME}"', '"${IMAGE}:latest"')), -1);
+  // the tag given before the attestation again
+  const order = (b) => {
+    const j = jobs(b)["build-scan-publish"];
+    return j.indexOf("actions/attest-build-provenance@") < j.indexOf("docker buildx imagetools create");
+  };
+  assert.ok(order(body));
+  const attest = body.match(/ {6}# The attestation names the digest[\s\S]*?push-to-registry: true\n/)[0];
+  const swapped = `${body.replace(attest, "").trimEnd()}\n${attest}`;
+  assert.ok(!order(swapped));
+  // the old filter, which let any tag that begins with v start a run
+  assert.ok(!body.replace('tags: ["v[0-9]+.[0-9]+.[0-9]+"]', 'tags: ["v*"]').includes(TAG_FILTER));
 });
 
 /** The push gate: the one condition under which an image may reach Docker Hub. */
