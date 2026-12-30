@@ -479,3 +479,33 @@ test("every job runs on the pinned ubuntu-26.04 image, except the cross-OS binar
   }
   assert.match(text(RELEASE), /os: \[ubuntu-latest, macos-latest, windows-latest\]/);
 });
+
+const PER_COMMIT_ON_PUSH = "${{ github.event_name == 'push' && github.sha || github.ref }}";
+const topLevel = (name) => text(name).split("\njobs:\n")[0];
+
+test("every workflow has a concurrency group and every job a time limit", () => {
+  // Without `concurrency` two runs for one pull request both run to the end; without `timeout-minutes` a job that hangs
+  // runs for GitHub's default of six hours.
+  for (const name of ALL) {
+    assert.match(topLevel(name), /^concurrency:\n {2}group: \S.*\n {2}cancel-in-progress: \S.*$/m, `${name} has no concurrency block`);
+    const listed = Object.entries(jobs(text(name)));
+    assert.ok(listed.length > 0, name);
+    for (const [job, body] of listed) assert.match(head(body), /^ {4}timeout-minutes: \d+$/m, `${name}: ${job} has no time limit`);
+  }
+});
+
+test("a run on main is never cancelled, and a newer push replaces a pull request's run", () => {
+  // The group of a push is named after its commit, so the next merge can neither cancel the run of the commit before it
+  // nor take its place in the queue. Only a pull request's older run is cancelled.
+  for (const prefix of ["ci", "copilot-setup-steps", "iac-validate", "scanners", "security"]) {
+    const block = `concurrency:\n  group: ${prefix}-\${{ github.workflow }}-${PER_COMMIT_ON_PUSH}\n  cancel-in-progress: \${{ github.event_name == 'pull_request' }}`;
+    assert.ok(topLevel(`${prefix}.yml`).includes(block), `${prefix}.yml`);
+  }
+});
+
+test("a run that publishes or opens a pull request is never cancelled", () => {
+  // The image run has a group of its own for each ref, like release-cli.yml and publish-npm.yml: two tags, a tag and a
+  // branch, and the three workflows one tag starts never share a group. The weekly rule check waits for the run before it.
+  assert.match(topLevel("publish-images.yml"), /^concurrency:\n {2}group: publish-images-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: false$/m);
+  assert.match(topLevel("rules-refresh.yml"), /^concurrency:\n {2}group: rules-refresh\n {2}cancel-in-progress: false$/m);
+});
