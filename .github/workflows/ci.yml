@@ -5,9 +5,17 @@ on:
   pull_request:
 permissions:
   contents: read
+# One run at a time for each pull request: a newer push to it cancels the older run, whose result nobody needs
+# any more. A push to a branch is different: its group is named after the commit, so every merged commit on main
+# keeps a run of its own and the next merge can never cancel it. Any other run (started by hand, or on a
+# schedule) waits for the one before it and is never cancelled part-way.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build-test:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -108,6 +116,7 @@ jobs:
   packed-consumer:
     # The packages the web-front edition and the website install: pack, install from tarballs into an empty project, run, type-check.
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -119,6 +128,7 @@ jobs:
   generated-terraform:
     # Proves the generated bundle (not just the repo's own IaC) passes terraform validate.
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -141,6 +151,7 @@ jobs:
     # Builds the appliance image without pushing it, lints the Dockerfile, scans the image and starts it once, so a broken
     # or vulnerable image shows up in the pull request and not at release time. The release workflow repeats the scan.
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

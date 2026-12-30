@@ -6,6 +6,13 @@ on:
   schedule: [{ cron: "17 6 * * 1" }]
 permissions:
   contents: read
+# One run at a time for each pull request: a newer push to it cancels the older run, whose result nobody needs
+# any more. A push to a branch is different: its group is named after the commit, so every merged commit on main
+# keeps a run of its own and the next merge can never cancel it. Any other run (started by hand, or on a
+# schedule) waits for the one before it and is never cancelled part-way.
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   dependency-review:
     timeout-minutes: 20

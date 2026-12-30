@@ -17,9 +17,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# One run at a time, and never cancelled: this workflow opens a pull request, so a second run waits for the first
+# to finish instead of racing it or stopping it part-way.
+concurrency:
+  group: rules-refresh
+  cancel-in-progress: false
 jobs:
   diff:
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -36,6 +42,7 @@ jobs:
   pull-request:
     needs: diff
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     environment: admin-ops
     steps:
       # persist-credentials: false — create-pull-request pushes with its own token; with the checkout's persisted

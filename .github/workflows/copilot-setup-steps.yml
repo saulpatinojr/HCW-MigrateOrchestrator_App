@@ -6,9 +6,17 @@ on:
     paths: [".github/workflows/copilot-setup-steps.yml"]
 permissions:
   contents: read
+# This workflow runs when a push changes this file and when it is started by hand. A push is in a group named
+# after its commit, so nothing cancels it or takes its place; a run started by hand waits for the one before it.
+# The block is written the same way as in ci.yml; its pull request part never applies here. The time limit below
+# also applies when the Copilot coding agent runs these steps (GitHub allows at most 59 minutes there).
+concurrency:
+  group: copilot-setup-steps-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   copilot-setup-steps:
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
