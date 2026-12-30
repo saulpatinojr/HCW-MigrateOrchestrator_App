@@ -36,10 +36,12 @@
 # Re-running: "Re-run failed jobs" on a tag run uses THIS FILE AS IT IS AT THE TAGGED COMMIT and the files built by that run.
 # A release that already exists (draft or public) for the tag is never touched and no file is ever replaced: the job stops and
 # says what to delete by hand.
+# The tag filter below matches only vMAJOR.MINOR.PATCH (the same filter publish-images.yml and publish-npm.yml use), so a tag
+# such as vtest or v1.2.3-rc.1 starts no run.
 name: release
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
     inputs:
       attest:

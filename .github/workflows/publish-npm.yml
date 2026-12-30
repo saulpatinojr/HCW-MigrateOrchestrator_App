@@ -23,10 +23,12 @@
 # the other jobs run only for a pushed v* tag, so a manual run can never publish, whatever ref it names.
 # A re-run never replaces a published version: npm refuses to publish a version that exists. If `publish` fails after migration-core
 # went out and before migration-ui did, the next patch version is the way forward (a version cannot be reused).
+# The tag filter below matches only vMAJOR.MINOR.PATCH (the same filter release-cli.yml and publish-images.yml use), so a tag
+# such as vtest or v1.2.3-rc.1 starts no run.
 name: publish-npm
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
 permissions:
   contents: read

@@ -169,8 +169,9 @@ docker compose -f docker-compose.appliance.yml up --build
 <details>
 <summary><strong>Releases and artifacts</strong></summary>
 
-A `v*` tag publishes the CLI binaries and the two packages, only after the checks pass. The GitHub Release is created
-as a draft and made public only after its files and their attestations are checked.
+A `vX.Y.Z` tag (three numbers, such as `v0.5.1`) publishes the CLI binaries and the two packages, only after the
+checks pass. The GitHub Release is created as a draft and made public only after its files and their attestations are
+checked. Any other tag (`vtest`, `v1.2.3-rc.1`) starts nothing.
 
 | Artifact | Where | Gate |
 |---|---|---|
@@ -178,7 +179,7 @@ as a draft and made public only after its files and their attestations are check
 | `@hybridcloudworks/migration-core`, `@hybridcloudworks/migration-ui` | GitHub Release assets (`hybridcloudworks-migration-{core,ui}-<version>.tgz`) with signed provenance and SBOM | Clean-consumer gate (`npm run packages:verify`) before and after release |
 | Appliance image | `docker.io/hybridcloudworks/img-mo-appliance-app`, scanned, with provenance and SBOM | Only for a tag pushed while the repository variable `DOCKERHUB_ENABLED` is `true`. Deploy by digest; Terraform refuses anything else |
 
-Tags with an appliance image, read from Docker Hub on 2026-12-18:
+Tags with an appliance image, read from Docker Hub (the last row on 2026-12-30, the others on 2026-12-18 and 2026-12-21):
 
 | Tag | Appliance image |
 |---|---|
@@ -188,6 +189,7 @@ Tags with an appliance image, read from Docker Hub on 2026-12-18:
 | `v0.4.1` | `sha256:38a8b58436fe75d195119b3e085e0251c8891df42ba80a4a7dddff769668098d` |
 | `v0.4.3` | `sha256:38221486b9c77b44a42afaf654ad590d9ad062b1137d28f7149870751349886b`. `v0.4.2` has none: the release check refused its commit |
 | `v0.4.4` | `sha256:0703769e6cd658a680f9fd25527425115599cf43647b09fe634c8fbea37229e4` |
+| `v0.5.0` | `sha256:a124be31f692a46f8855457fdfe9cba6e8769c32ac2d2c3e29737d0d40bc3d56` |
 
 To check a tag, open the [publish-images runs](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/workflows/publish-images.yml),
 confirm the run for it says "success", and verify the digest the run printed (bash or PowerShell):
@@ -195,6 +197,46 @@ confirm the run for it says "success", and verify the digest the run printed (ba
 ```bash
 gh attestation verify oci://docker.io/hybridcloudworks/img-mo-appliance-app@sha256:38221486b9c77b44a42afaf654ad590d9ad062b1137d28f7149870751349886b --repo saulpatinojr/HCW-MigrateOrchestrator_App
 ```
+
+**If a release stops half-way, or someone presses Re-run jobs.** A published version never changes: deployments use
+the image by its digest (the fingerprint of the image), and the lab edition pins the two package files by their hash.
+**Re-run jobs** on an old run keeps the tag, so each workflow has to notice by itself that its part of the version is
+already out:
+
+- [`publish-images.yml`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/blob/main/.github/workflows/publish-images.yml) asks Docker Hub whether the image tag
+  `vX.Y.Z` already exists, in a step named "This version is not already published"
+  ([`scripts/refuse-published-tag.sh`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/blob/main/scripts/refuse-published-tag.sh)), before it logs in or builds
+  anything. If the answer is yes, the step is red and says "this version is already published; nothing was changed". If
+  it cannot get an answer (Docker Hub did not reply, or replied with an error), the step is also red and says "could not
+  tell": it never guesses. The image is pushed without a tag first, then scanned and attested (given its signed build
+  record), and gets its `vX.Y.Z` tag last, so a run that stops earlier leaves no version tag.
+- [`release-cli.yml`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/blob/main/.github/workflows/release-cli.yml) has had its own rule since the release pipeline
+  was rebuilt: a release that already exists for the tag, draft or public, is never touched and no file is replaced.
+  The check is in its last writing job, so a re-run of the whole workflow builds and attests everything again and then
+  stops at the `release` job, saying the tag "already has a public release". Nothing public changes, but the re-run
+  is wasted work and leaves a second set of signing-log entries, so do not press it on a release that finished.
+- [`publish-npm.yml`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/blob/main/.github/workflows/publish-npm.yml) is switched off (the repository variable
+  `NPM_TRUSTED_PUBLISHING` is not set). If it is ever switched on, npm itself refuses a version that exists.
+
+The image check protects versions released from the commit that added it onward. A re-run uses the workflow file as it
+was when the run first started, so the `publish-images` runs of
+[`v0.4.4`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/runs/50751050106) (started 2026-12-21) and [`v0.5.0`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/actions/runs/52445304192) (started
+2026-12-29) do not have it: **do not press Re-run jobs on those two.** A re-run there would build a new image and move
+the version tag to it, and the `v0.4.4` one would also move `latest` back to that older version. GitHub allows a re-run
+for [30 days after a run started](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs),
+so the button goes away by itself on 2027-01-20 for `v0.4.4` and on 2027-01-28 for `v0.5.0`.
+
+| What happened | What a re-run does | What to do |
+|---|---|---|
+| The image was published, and someone pressed **Re-run jobs** on its `publish-images` run | The job stops at "This version is not already published". Nothing is rebuilt or moved. | Nothing. If a change is needed, release the next version. |
+| The step says "could not tell" | Nothing was built or pushed. | Press **Re-run failed jobs**. An answer of "HTTP 429" (too many requests) often means the tag exists, so look at the [Tags page on Docker Hub](https://hub.docker.com/r/hybridcloudworks/img-mo-appliance-app/tags) first. |
+| `publish-images` failed before the `vX.Y.Z` image tag was given (the build, the base-image check, the scan or the attestation) | It builds a new image and finishes. | If the cause was outside the repository (an outage), press **Re-run failed jobs**. Docker Hub keeps the first image as a digest that no tag points at; nothing uses it. If the cause is in the code or a workflow, a re-run cannot pick up a fix, because it runs the tagged commit: release the next patch version. |
+| `publish-images` failed after the `vX.Y.Z` image tag was given | It stops: the version is published. | Nothing: the image is out, scanned and attested. Only the extra `sha-<commit>` tag, the move of `latest`, or the run's summary can be missing; the digest is on the Tags page. |
+| The `release` job of `release-cli` failed and left a draft | It stops and says the tag already has a draft. | The job's message says what to do: delete that draft on the [Releases page](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases) (the tag stays), then press **Re-run failed jobs**, or release the next version. |
+
+"Release the next patch version" means the usual release with the last number raised by one (0.5.1 after 0.5.0): a tag
+cannot be moved or used twice. Do not delete a tag on Docker Hub, or a file from a release, to make a re-run pass:
+the rebuilt image is a different image, and something may already use the one that was there.
 
 How to rehearse and cut a release: the [release runbook](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/release/).
 Image publishing: [Docker Hub image publishing](https://docs.hybridcloudworks.com/apps/migrate-orchestrator/docker-hub/).

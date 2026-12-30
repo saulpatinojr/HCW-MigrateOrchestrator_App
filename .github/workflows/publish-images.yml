@@ -1,14 +1,22 @@
 # Actions are pinned to full commit SHAs (version in the trailing comment); Dependabot (github-actions ecosystem) proposes updates.
 # Appliance image docker.io/hybridcloudworks/img-mo-appliance-app (program decision 2026-10-09: Docker Hub only, no GHCR;
-# REFACTOR_APP.md section 7, optional item taken on 2026-10-10). Order matters: build once and push by digest (no tag) -> log in
-# again -> check and scan that digest -> log in again -> tag it. A failing check or scan gives the image no tag and no attestation. Deployments reference the digest this run
-# prints, never a tag.
+# REFACTOR_APP.md section 7, optional item taken on 2026-10-10). Order matters: already published? -> build once and push by
+# digest (no tag) -> log in again -> check and scan that digest -> log in again -> attest it -> tag it. A failing check or scan
+# gives the image no tag and no attestation. Deployments reference the digest this run prints, never a tag.
+#
+# A version is published once. Every build applies Debian's security upgrade (the Dockerfile's apt-get upgrade, never reused
+# from a cache), so a second build is a different image with a different digest. Before it builds, the tag job therefore asks
+# Docker Hub whether the version tag exists (scripts/refuse-published-tag.sh) and stops, changing nothing, when it does or when
+# it cannot tell. The image gets its version tag LAST, after the attestation: a run that stops before then leaves no version
+# tag (only a digest nothing points at), so "Re-run jobs" builds again and can finish; once the version tag exists a re-run is
+# refused. README.md, "If a release stops half-way, or someone presses Re-run jobs".
 #
 # Both builds pass PUBLISH_CACHE_BUST (this run's id and attempt) to the Dockerfile's security-upgrade layer, so a rehearsal or a
 # publish run never reuses an older `apt-get upgrade` result from the builder cache (the downstream lab image does the same).
 #
 # Two paths, two jobs, and only one of them can reach Docker Hub:
-#   - A v* tag push runs build-scan-publish: the Docker OIDC login, the push, the tag, the attestation. It is the ONLY job with
+#   - A vMAJOR.MINOR.PATCH tag push (the filter below; a tag such as vtest or v1.2.3-rc.1 starts no run) runs
+#     build-scan-publish: the Docker OIDC login, the push, the attestation, the tag. It is the ONLY job with
 #     id-token: write and attestations: write, and its `if` is the push gate: DOCKERHUB_ENABLED and a refs/tags/v* ref.
 #   - A manual run (workflow_dispatch, on main) runs rehearse: it builds the same image into the runner's local Docker, scans
 #     it with the same Trivy settings, and stops. It has contents: read only, does no login and pushes nothing. The Docker Home
@@ -22,7 +30,7 @@
 name: publish-images
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -129,6 +137,13 @@ jobs:
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false } # nothing below needs the token: the build context is the local checkout
+      # A published version never changes: when the version tag already exists on Docker Hub the job stops here, before
+      # anything is built or pushed. Not being able to tell also stops it (the script fails closed). It asks without a login
+      # (an anonymous read of a public repository). It is in this job, not in `check`, because "Re-run failed jobs" runs
+      # only the jobs that failed: a re-run of this job alone must meet the question too.
+      - name: This version is not already published (a published image tag is never moved)
+        env: { REF_NAME: "${{ github.ref_name }}" }
+        run: bash scripts/refuse-published-tag.sh "${IMAGE}:${REF_NAME}"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
@@ -139,7 +154,8 @@ jobs:
             type=sha
       # The image is built ONCE. Before, one build was scanned and a second build was pushed, so the pushed bytes were never the
       # scanned bytes (follow-up of issue 83). Now the single build is pushed by digest (no tag), that exact digest is scanned,
-      # and only then does it get its tags: the digest scanned, tagged, attested and printed for deployments is one digest.
+      # attested, and only then does it get its tags: the digest scanned, attested, tagged and printed for deployments is one
+      # digest. The tags come last because the version tag is what publishes the version: once it exists, a re-run is refused.
       # Cost of that order: if the scan fails, an untagged image stays in the repository under its digest; no tag points at it
       # and no attestation is made, and it can be deleted on Docker Hub (https://docs.hybridcloudworks.com/apps/migrate-orchestrator/docker-hub/).
       - name: Log in to Docker Hub through the OIDC connection (to push the build)
@@ -163,7 +179,7 @@ jobs:
           build-args: PUBLISH_CACHE_BUST=${{ github.run_id }}-${{ github.run_attempt }}
       # The first token (900 seconds) may have run out during a long build, and the check below pulls the pushed digest, so it
       # would fail with a pull error that names no finding. A fresh login here covers the check and the scan; the login after
-      # the scan still covers the tag and the attestation.
+      # the scan still covers the attestation and the tag.
       - name: Log in again to Docker Hub (to pull the pushed digest for the check and the scan)
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         env:
@@ -181,7 +197,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with: { image-ref: "${{ env.IMAGE }}@${{ steps.build.outputs.digest }}", exit-code: "1", severity: "HIGH,CRITICAL", ignore-unfixed: true }
       # A new login after the scan: the first token (900 seconds) may have run out during a long build and scan.
-      - name: Log in again to Docker Hub (to tag and attest)
+      - name: Log in again to Docker Hub (to attest and tag)
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         env:
           DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_CONNECTION }}
@@ -189,7 +205,17 @@ jobs:
         with:
           registry: docker.io
           username: ${{ env.DOCKERHUB_ORG }}
-      - name: Tag the scanned digest (the same image, no rebuild)
+      # The attestation names the digest, not a tag, so it is made before the image has one. If it fails, the image has no
+      # version tag and the job can be re-run; made after the tag, a failure here would have left a published version that
+      # no re-run could ever attest.
+      - name: Attest build provenance (SLSA)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      # Last: the version tag is what publishes the version. metadata-action lists it first (then sha-<commit>, then latest).
+      - name: Tag the scanned and attested digest (the same image, no rebuild; the version tag is what publishes it)
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
           TAGS: ${{ steps.meta.outputs.tags }}
@@ -201,12 +227,6 @@ jobs:
           done <<< "$TAGS"
           test "${#args[@]}" -gt 0
           docker buildx imagetools create "${args[@]}" "${IMAGE}@${DIGEST}"
-      - name: Attest build provenance (SLSA)
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-name: ${{ env.IMAGE }}
-          subject-digest: ${{ steps.build.outputs.digest }}
-          push-to-registry: true
       - name: Record the immutable digest for deployments
         env: { DIGEST: "${{ steps.build.outputs.digest }}" }
         run: echo "${IMAGE}@${DIGEST}" | tee -a "$GITHUB_STEP_SUMMARY"
