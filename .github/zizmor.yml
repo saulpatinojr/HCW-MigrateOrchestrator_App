@@ -28,4 +28,4 @@ rules:
   self-repository:
     ignore:
       - rehearse-self-merging-pr.yml:47
-      - rules-refresh.yml:50
+      - rules-refresh.yml:57
