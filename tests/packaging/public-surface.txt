@@ -1,0 +1,638 @@
+## agents: AGENTS
+export declare const AGENTS: AgentDefinition[];
+
+## agents: AgentDefinition
+export interface AgentDefinition {
+    id: string;
+    name: string;
+    purpose: string;
+    inputs: string[];
+    outputs: string[];
+    allowedTools: string[];
+    prohibitedActions: string[];
+    state: "stateless" | "assessment-scoped";
+    handoffCondition: string;
+    retryPolicy: string;
+    failureBehavior: string;
+    humanApprovalBoundary: string;
+    auditEvents: string[];
+    deterministicFallback: string;
+    lab: boolean;
+    readonly demo: boolean;
+}
+
+## agents: AssessmentResult
+export interface AssessmentResult {
+    assessment: Assessment;
+    bundle: Bundle;
+}
+
+## agents: IngestionError
+export declare class IngestionError extends Error {
+    readonly errors: string[];
+    readonly warnings: string[];
+    constructor(errors: string[], warnings: string[]);
+}
+
+## agents: Orchestrator
+export declare class Orchestrator {
+    private readonly log;
+    private readonly opts;
+    constructor(opts: OrchestratorOptions);
+    get edition(): Edition;
+    private progress;
+    assessCsv(csv: string, intentInput?: Partial<MigrationIntent>): Promise<AssessmentResult>;
+    assessDiscovered(provider: DiscoveryProvider, scope: DiscoveryScope, intentInput?: Partial<MigrationIntent>): Promise<AssessmentResult>;
+    private run;
+}
+
+## agents: OrchestratorOptions
+export interface OrchestratorOptions {
+    edition: Edition | LegacyEdition;
+    rulesDir?: string;
+    rules?: LoadedRules;
+    logger?: Logger;
+    ttlMinutes?: number | null;
+    now?: () => Date;
+    onProgress?: (e: ProgressEvent) => void;
+    ingest?: IngestOptions;
+}
+
+## artifact-generator: ArtifactManifest
+export interface ArtifactManifest {
+    edition: Assessment["edition"];
+    generatedAt: string;
+    assessmentId: string;
+    inputHash: string;
+    rulesVersion: string;
+    rulesChecksum: string;
+    applicationVersion: string;
+    authenticated: boolean;
+    confidenceSummary: Assessment["summary"]["confidenceTotals"];
+    validationStatus: "not-validated";
+    productionStatus: "non-production" | "pending-validation";
+    files: Array<{
+        path: string;
+        sha256: string;
+        bytes: number;
+        kind: string;
+    }>;
+}
+
+## artifact-generator: Bundle
+export interface Bundle {
+    files: Record<string, string>;
+    manifest: ArtifactManifest;
+}
+
+## artifact-generator: createZip
+export declare function createZip(files: Record<string, string | Buffer>, when?: Date): Buffer;
+
+## authorization: APPROVAL_REQUIRED_OPERATIONS
+export declare const APPROVAL_REQUIRED_OPERATIONS: readonly ["role-assignment", "replication-enable", "production-deploy", "failover", "dns-change", "data-cutover", "source-delete", "destructive-change", "irreversible-operation"];
+
+## authorization: AUTHORIZATION_LEVELS
+export declare const AUTHORIZATION_LEVELS: readonly ["sign-in", "discovery", "validation", "artifact-generation", "planning", "controlled-execution", "destructive-execution"];
+
+## authorization: ApprovalOperation
+export type ApprovalOperation = (typeof APPROVAL_REQUIRED_OPERATIONS)[number];
+
+## authorization: AuthorizationLevel
+export type AuthorizationLevel = (typeof AUTHORIZATION_LEVELS)[number];
+
+## authorization: Principal
+export interface Principal {
+    id: string;
+    edition: Edition | LegacyEdition;
+    grantedLevel: AuthorizationLevel;
+    approvals: Set<string>;
+}
+
+## authorization: gate
+export declare function gate(p: Principal, operation: ApprovalOperation, targetKey: string): {
+    allowed: boolean;
+    reason: string;
+};
+
+## authorization: labPrincipal
+export declare function labPrincipal(id: string): Principal;
+
+## azure-discovery: DiscoveryProvider
+export interface DiscoveryProvider {
+    readonly name: string;
+    readonly authenticated: boolean;
+    discover(scope: DiscoveryScope): Promise<DiscoveryResult>;
+}
+
+## azure-discovery: DiscoveryResult
+export interface DiscoveryResult {
+    resources: NormalizedResource[];
+    partialVisibility: string[];
+    permissionGaps: string[];
+    retrievedAt: string;
+}
+
+## azure-discovery: DiscoveryScope
+export interface DiscoveryScope {
+    kind: "management-group" | "subscription" | "resource-group";
+    id: string;
+}
+
+## contracts: API_LIMITS
+export declare const API_LIMITS: {
+    readonly maxUploadBytes: number;
+    readonly maxRows: 5000;
+    readonly assessmentTtlMinutes: 120;
+};
+
+## contracts: ApiError
+export interface ApiError {
+    error: {
+        code: string;
+        message: string;
+        details?: unknown;
+    };
+}
+
+## contracts: CreateAssessmentRequest
+export interface CreateAssessmentRequest {
+    csv: string;
+    fileName?: string;
+    intent?: Partial<MigrationIntent>;
+}
+
+## contracts: CreateAssessmentResponse
+export interface CreateAssessmentResponse {
+    assessmentId: string;
+    ownerToken: string;
+    expiresAt: string | null;
+    summary: Assessment["summary"];
+    progress: ProgressEvent[];
+    ingestionWarnings: string[];
+}
+
+## contracts: parseCreateAssessmentRequest
+export declare function parseCreateAssessmentRequest(body: unknown): {
+    ok: true;
+    value: CreateAssessmentRequest;
+} | {
+    ok: false;
+    error: ApiError;
+};
+
+## csv-ingestion: IngestOptions
+export interface IngestOptions {
+    maxRows?: number;
+    maxBytes?: number;
+    maxFieldLength?: number;
+}
+
+## domain: Assessment
+export interface Assessment {
+    id: string;
+    edition: Edition;
+    createdAt: string;
+    expiresAt: string | null;
+    inputHash: string;
+    rulesVersion: string;
+    rulesChecksum: string;
+    applicationVersion: string;
+    authenticated: boolean;
+    intent: import("./intent.js").MigrationIntent;
+    summary: AssessmentSummary;
+    decisions: ResourceDecisionRecord[];
+    wavePlan: WavePlan;
+    ingestionWarnings: string[];
+    safetyFindings: string[];
+    progress: ProgressEvent[];
+}
+
+## domain: AssessmentSummary
+export interface AssessmentSummary {
+    resourceCount: number;
+    dispositionTotals: Record<Disposition, number>;
+    unknownCount: number;
+    confidenceTotals: Record<"low" | "medium" | "high", number>;
+    complexityBand: "low" | "medium" | "high";
+    keyBlockers: string[];
+    disclaimers: string[];
+}
+
+## domain: CONFIDENCE_BANDS
+export declare const CONFIDENCE_BANDS: readonly ["low", "medium", "high"];
+
+## domain: Confidence
+export interface Confidence {
+    score: number;
+    band: ConfidenceBand;
+    rationale: string[];
+}
+
+## domain: ConfidenceBand
+export type ConfidenceBand = (typeof CONFIDENCE_BANDS)[number];
+
+## domain: DESIRED_OPERATIONS
+export declare const DESIRED_OPERATIONS: readonly ["resource-group-move", "subscription-move", "region-relocation", "cross-tenant-migration", "modernization", "disaster-recovery"];
+
+## domain: DIMENSION_DISPOSITIONS
+export declare const DIMENSION_DISPOSITIONS: readonly ["move-with-resource", "recreate", "reconstruct", "replicate", "backup-restore", "export-import", "sync-and-cutover", "not-applicable", "retain-in-source", "unknown"];
+
+## domain: DISPOSITIONS
+export declare const DISPOSITIONS: readonly ["native-move", "orchestrated-migration", "recreate-and-migrate", "recreate-only", "retain", "retire", "replace", "redesign", "unknown-requires-validation"];
+
+## domain: Dependency
+export interface Dependency {
+    targetKey: string;
+    targetType?: string;
+    relationship: "parent" | "child" | "hard" | "soft" | "shared-service" | "identity" | "network" | "dns" | "data-flow";
+    origin: "discovered" | "inferred";
+    note?: string;
+}
+
+## domain: DesiredOperation
+export type DesiredOperation = (typeof DESIRED_OPERATIONS)[number];
+
+## domain: DimensionDisposition
+export type DimensionDisposition = (typeof DIMENSION_DISPOSITIONS)[number];
+
+## domain: Disposition
+export type Disposition = (typeof DISPOSITIONS)[number];
+
+## domain: EVIDENCE_STATES
+export declare const EVIDENCE_STATES: readonly ["observed-from-csv", "derived-from-resource-id", "inferred-from-type", "user-supplied", "general-rule", "observed-from-azure-api", "missing", "requires-authenticated-validation"];
+
+## domain: Edition
+export type Edition = "enterprise" | "lab";
+
+## domain: EvidenceItem
+export interface EvidenceItem {
+    state: EvidenceState;
+    statement: string;
+    source?: string;
+    date?: string;
+    ruleId?: string;
+}
+
+## domain: EvidenceState
+export type EvidenceState = (typeof EVIDENCE_STATES)[number];
+
+## domain: FieldProvenance
+export interface FieldProvenance {
+    originalHeader?: string;
+    normalizedHeader: string;
+    originalValue?: string;
+    normalizedValue: string | null;
+    transformation: string;
+    evidence: EvidenceState;
+    warnings?: string[];
+}
+
+## domain: GeneratedArtifactRef
+export interface GeneratedArtifactRef {
+    path: string;
+    kind: "terraform" | "powershell" | "azure-cli" | "runbook" | "validation" | "report" | "evidence";
+    production: false;
+}
+
+## domain: LegacyEdition
+export type LegacyEdition = "demo";
+
+## domain: MIGRATION_TOOLS
+export declare const MIGRATION_TOOLS: readonly ["arm-move", "azure-resource-mover", "azure-migrate", "azure-site-recovery", "azure-database-migration-service", "native-database-replication", "geo-replication", "failover-group", "backup-and-restore", "export-and-import", "azure-storage-mover", "azcopy", "object-replication", "azure-data-factory", "data-box", "application-deployment", "slot-deployment", "container-image-copy", "service-specific-migration", "terraform-redeploy", "manual-reconstruction", "none"];
+
+## domain: MigrationIntent
+export interface MigrationIntent {
+    desiredOperation: DesiredOperation;
+    destinationRegion: string | null;
+    destinationSubscriptionId: string | null;
+    destinationResourceGroup: string | null;
+    sameSubscription: boolean | null;
+    sameTenant: boolean | null;
+    existingLandingZone: boolean | null;
+    environmentType: "production" | "non-production" | "mixed" | null;
+    downtimeTolerance: "none" | "minutes" | "hours" | "days" | null;
+    rtoHours: number | null;
+    rpoMinutes: number | null;
+    migrationMode: "online" | "offline" | "either" | null;
+    sourceAvailableDuringSync: boolean | null;
+    dataResidency: string | null;
+    regulatoryRestrictions: string[];
+    namingPrefix: string | null;
+    requiredTags: Record<string, string>;
+    applicationGroupTagKey: string | null;
+    publicAccessPolicy: "allow" | "deny" | "unknown" | null;
+    privateEndpointsRequired: boolean | null;
+    includeDataMigrationExamples: boolean;
+    assumedFields: string[];
+}
+
+## domain: MigrationRule
+export interface MigrationRule {
+    ruleId: string;
+    ruleVersion: string;
+    provider: string;
+    resourceType: string;
+    applicableApiVersions?: string[];
+    relevantSku?: string[];
+    tier?: string[];
+    operatingSystemConstraints?: string[];
+    featureConstraints?: string[];
+    sourceScope: Array<"resource-group" | "subscription" | "region" | "tenant">;
+    destinationScope: Array<"resource-group" | "subscription" | "region" | "tenant">;
+    sourceRegion?: string[] | "any";
+    destinationRegion?: string[] | "any";
+    tenantApplicability: "same-tenant" | "cross-tenant" | "any";
+    support: {
+        resourceGroupMove: SupportState;
+        subscriptionMove: SupportState;
+        regionRelocation: SupportState;
+        crossTenant: SupportState;
+    };
+    recommendedPattern: {
+        disposition: Disposition;
+        tool: MigrationTool;
+        infrastructure: DimensionDisposition;
+        configuration: DimensionDisposition;
+        identity: DimensionDisposition;
+        data: DimensionDisposition;
+        expectedDowntime: "none" | "minutes" | "hours" | "unknown";
+    };
+    crossTenantPattern?: MigrationRule["recommendedPattern"];
+    regionRelocationPattern?: MigrationRule["recommendedPattern"];
+    alternatives: MigrationTool[];
+    documentationSources: Array<{
+        title: string;
+        url: string;
+        retrievedOn: string;
+    }>;
+    reviewDate: string;
+    confidence: number;
+    exceptions?: string[];
+    requiredEvidence: string[];
+    humanReviewRequired: boolean;
+    prerequisites?: string[];
+    risks?: string[];
+    mitigations?: string[];
+    validation?: string[];
+    rollback?: string[];
+    crossTenantImplications?: string[];
+    precedence?: number;
+    notes?: string[];
+}
+
+## domain: MigrationTool
+export type MigrationTool = (typeof MIGRATION_TOOLS)[number];
+
+## domain: NormalizedResource
+export interface NormalizedResource {
+    key: string;
+    resourceId: string | null;
+    name: string;
+    type: string;
+    provider: string;
+    resourceGroup: string | null;
+    location: string | null;
+    subscriptionName: string | null;
+    subscriptionId: string | null;
+    kind: string | null;
+    sku: string | null;
+    status: string | null;
+    tags: Record<string, string>;
+    parsedId: ParsedResourceId;
+    provenance: FieldProvenance[];
+    warnings: string[];
+    sourceRow: number;
+}
+
+## domain: ParsedResourceId
+export interface ParsedResourceId {
+    subscriptionId?: string;
+    resourceGroup?: string;
+    provider?: string;
+    typePath?: string;
+    fullType?: string;
+    name?: string;
+    parentId?: string;
+    valid: boolean;
+    issues: string[];
+}
+
+## domain: ProgressEvent
+export interface ProgressEvent {
+    at: string;
+    agent: string;
+    message: string;
+    status: "started" | "completed" | "skipped" | "failed";
+}
+
+## domain: ResourceDecisionRecord
+export interface ResourceDecisionRecord {
+    resourceKey: string;
+    resourceId: string | null;
+    displayName: string;
+    provider: string;
+    resourceType: string;
+    parentResource: string | null;
+    childResources: string[];
+    resourceGroup: string | null;
+    subscriptionName: string | null;
+    subscriptionId: string | null;
+    tenantContext: "same-tenant" | "cross-tenant" | "unknown";
+    region: string | null;
+    availabilityZone: string | null;
+    sku: string | null;
+    kind: string | null;
+    tags: Record<string, string>;
+    applicationGroup: string | null;
+    dependencyGroup: string | null;
+    sourceScope: string | null;
+    destinationScope: string | null;
+    desiredOperation: DesiredOperation;
+    nativeMoveSupport: SupportState;
+    regionalRelocationSupport: SupportState;
+    crossSubscriptionSupport: SupportState;
+    crossTenantImplications: string[];
+    targetRegionAvailability: SupportState;
+    targetSkuAvailability: SupportState;
+    disposition: Disposition;
+    secondaryActions: string[];
+    infrastructureDisposition: DimensionDisposition;
+    configurationDisposition: DimensionDisposition;
+    identityDisposition: DimensionDisposition;
+    dataDisposition: DimensionDisposition;
+    recommendedTool: MigrationTool;
+    alternativeMethods: MigrationTool[];
+    reasonCodes: string[];
+    dependencies: Dependency[];
+    sequencePosition: number | null;
+    expectedDowntime: "none" | "minutes" | "hours" | "unknown";
+    rtoCompatibility: SupportState;
+    rpoCompatibility: SupportState;
+    prerequisites: string[];
+    blockers: string[];
+    risks: string[];
+    mitigations: string[];
+    validationMethod: string[];
+    rollbackMethod: string[];
+    generatedArtifacts: GeneratedArtifactRef[];
+    evidence: EvidenceItem[];
+    evidenceDate: string;
+    ruleId: string | null;
+    ruleVersion: string | null;
+    confidence: Confidence;
+    confidenceByOperation: Record<DesiredOperation, Pick<Confidence, "score" | "band">>;
+    assumptions: string[];
+    missingInformation: string[];
+    humanApprovalRequired: boolean;
+    implementationStatus: "planned" | "requires-validation" | "blocked" | "not-applicable";
+}
+
+## domain: RuleSnapshot
+export interface RuleSnapshot {
+    snapshotVersion: string;
+    createdAt: string;
+    ruleCount: number;
+    checksum: string;
+    files: Array<{
+        path: string;
+        sha256: string;
+        ruleIds: string[];
+    }>;
+}
+
+## domain: SUPPORT_STATES
+export declare const SUPPORT_STATES: readonly ["supported", "conditional", "unsupported", "unknown"];
+
+## domain: SupportState
+export type SupportState = (typeof SUPPORT_STATES)[number];
+
+## domain: ValidationIssue
+export interface ValidationIssue {
+    path: string;
+    message: string;
+}
+
+## domain: WavePlan
+export interface WavePlan {
+    waves: Array<{
+        number: number;
+        name: string;
+        resourceKeys: string[];
+        entryCriteria: string[];
+        exitCriteria: string[];
+        rationale: string;
+    }>;
+    notes: string[];
+}
+
+## evidence-engine: LoadedRules
+export interface LoadedRules {
+    rules: MigrationRule[];
+    issues: Array<ValidationIssue & {
+        file: string;
+        ruleId?: string;
+    }>;
+    duplicates: string[];
+    conflicts: string[];
+    stale: string[];
+    snapshot: RuleSnapshot;
+    byType: Map<string, MigrationRule[]>;
+}
+
+## evidence-engine: defaultRulesDir
+export declare function defaultRulesDir(): string;
+
+## evidence-engine: loadRules
+export declare function loadRules(rulesDir: string, today?: Date): LoadedRules;
+
+## migration-ui: MigrationExplorer
+export declare function MigrationExplorer({ apiBaseUrl, turnstile, getTurnstileToken, contactUrl, contactPath, partners, cta, onStageChange, onNavigate, fetchImpl, sampleButton }: MigrationExplorerProps): import("react").JSX.Element;
+
+## migration-ui: MigrationExplorerProps
+export interface MigrationExplorerProps {
+    apiBaseUrl?: string;
+    turnstile?: React.ReactNode;
+    getTurnstileToken?: () => string | undefined;
+    contactUrl?: string;
+    contactPath?: string;
+    partners?: boolean;
+    cta?: boolean;
+    onStageChange?: (stage: Stage) => void;
+    onNavigate?: (path: string) => void;
+    fetchImpl?: typeof fetch;
+    sampleButton?: boolean;
+}
+
+## migration-ui: Stage
+export type Stage = "upload" | "questions" | "running" | "results";
+
+## observability: LogLevel
+export type LogLevel = "debug" | "info" | "warn" | "error";
+
+## observability: LogRecord
+export interface LogRecord {
+    ts: string;
+    level: LogLevel;
+    msg: string;
+    attrs: Record<string, unknown>;
+}
+
+## observability: Logger
+export interface Logger {
+    log(level: LogLevel, msg: string, attrs?: Record<string, unknown>): void;
+    info(msg: string, attrs?: Record<string, unknown>): void;
+    warn(msg: string, attrs?: Record<string, unknown>): void;
+    error(msg: string, attrs?: Record<string, unknown>): void;
+    debug(msg: string, attrs?: Record<string, unknown>): void;
+    child(attrs: Record<string, unknown>): Logger;
+}
+
+## observability: createLogger
+export declare function createLogger(base?: Record<string, unknown>, sink?: (r: LogRecord) => void): Logger;
+
+## observability: noopLogger
+export declare const noopLogger: Logger;
+
+## workspace-provider: InMemoryWorkspaceProvider
+export declare class InMemoryWorkspaceProvider implements WorkspaceProvider {
+    readonly name = "in-memory";
+    private ws;
+    createWorkspace(req: WorkspaceRequest): Promise<WorkspaceInfo>;
+    getWorkspaceStatus(id: string): Promise<WorkspaceInfo>;
+    getWorkspaceLaunchUrl(id: string): Promise<string | null>;
+    stopWorkspace(id: string): Promise<void>;
+    deleteWorkspace(id: string): Promise<void>;
+    setWorkspaceExpiration(id: string, expiresAt: string): Promise<void>;
+    attachAssessmentArtifacts(id: string, artifacts: Record<string, string>): Promise<void>;
+}
+
+## workspace-provider: WorkspaceInfo
+export interface WorkspaceInfo {
+    id: string;
+    status: "pending" | "running" | "stopped" | "deleted" | "failed";
+    launchUrl: string | null;
+    expiresAt: string | null;
+}
+
+## workspace-provider: WorkspaceProvider
+export interface WorkspaceProvider {
+    readonly name: string;
+    createWorkspace(req: WorkspaceRequest): Promise<WorkspaceInfo>;
+    getWorkspaceStatus(id: string): Promise<WorkspaceInfo>;
+    getWorkspaceLaunchUrl(id: string): Promise<string | null>;
+    stopWorkspace(id: string): Promise<void>;
+    deleteWorkspace(id: string): Promise<void>;
+    setWorkspaceExpiration(id: string, expiresAt: string): Promise<void>;
+    attachAssessmentArtifacts(id: string, artifacts: Record<string, string>): Promise<void>;
+}
+
+## workspace-provider: WorkspaceRequest
+export interface WorkspaceRequest {
+    assessmentId: string;
+    ownerId: string;
+    artifacts: Record<string, string>;
+    ttlMinutes: number;
+}
+
+## workspace-provider: workspaceProviderFromEnv
+export declare function workspaceProviderFromEnv(env?: NodeJS.ProcessEnv): WorkspaceProvider;
