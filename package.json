@@ -27,6 +27,7 @@
     "rules:report": "node apps/cli/dist/main.js rules report",
     "assess:sample": "node apps/cli/dist/main.js assess --csv samples/resources-csv/sample-resources.csv --out ./.local/assessment-output --region westus3",
     "goldens:update": "node scripts/generate-goldens.mjs",
+    "surface:update": "npm run build && node tests/packaging/public-surface.test.mjs --update",
     "packages:assemble": "node scripts/assemble-packages.mjs",
     "packages:verify": "node scripts/verify-packed-consumer.mjs",
     "web:build": "cd apps/appliance-web && npx tsc -p tsconfig.json && npx vite build",
