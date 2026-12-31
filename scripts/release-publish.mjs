@@ -22,10 +22,11 @@
  *                         files (names, upload state and the sha256 GitHub reports) and that the tag still points at the
  *                         commit that was built (`--source-digest`), and only then make it public. A
  *                         release that already exists for the tag (draft or public) is never touched and no file is ever
- *                         replaced. Until the last step succeeds nobody but the repository's writers can see a release, so
- *                         a failure never leaves a public, half-filled release next to the permanent tag. Once the publish
- *                         request was sent the release may be public whatever the answer was, so it is read again (bounded),
- *                         and no message then says it is unpublished or advises deleting a published release.
+ *                         replaced. The script makes nothing public before its last step, so it never leaves a public,
+ *                         half-filled release next to the permanent tag. A person can publish the draft by hand while it
+ *                         waits, and once the publish request was sent the release may be public whatever the answer was
+ *                         (it is read again, bounded). So once the draft was asked for, no message says that nothing is
+ *                         public or advises deleting a published release.
  *   verify-release        after publication: download the public release, check it holds exactly those files with the
  *                         digests GitHub reports, and verify the attestations of what was downloaded, from GitHub's store
  *                         and from the downloaded provenance file. The workflow then
@@ -58,6 +59,7 @@ export const RELEASE_RUNBOOK_URL = "https://docs.hybridcloudworks.com/apps/migra
 
 const LOOKUP_TRIES = 10;
 const LOOKUP_PAUSE_MS = 3000;
+export const GH_TIMEOUT_MS = 300_000;
 // a new attestation can take a moment to be readable; a wrong one still fails after the last try
 const VERIFY_TRIES = 3;
 const VERIFY_PAUSE_MS = 5000;
@@ -98,10 +100,15 @@ export const versionOfTag = (tag) => {
   return m[1];
 };
 
-/** The real `gh`; tests pass a fake with the same shape: (args) => { status, stdout, stderr }. */
-export function realGh(args) {
-  const r = spawnSync("gh", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  return { status: r.status ?? 1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
+/**
+ * The real `gh`; tests pass a fake with the same shape: (args) => { status, stdout, stderr }. A call that hangs is cut off
+ * and counts as a failed one, so the job cannot sit on a half-made release until it is killed without a message.
+ */
+export function realGh(args, run = spawnSync) {
+  const r = run("gh", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: GH_TIMEOUT_MS });
+  if (!r.error) return { status: r.status ?? 1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
+  const why = r.error.code === "ETIMEDOUT" ? `gh ${args[0]} did not answer within ${GH_TIMEOUT_MS / 1000} seconds` : `gh could not be run: ${r.error.message}`;
+  return { status: 1, stdout: "", stderr: why };
 }
 const sleepMs = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
@@ -344,14 +351,20 @@ export function releaseNotes(tag, repo, workflow, section) {
   ].join("\n");
 }
 
+/**
+ * What to do after a failure once the draft was asked for. Never that nothing is public: a person can publish the draft by
+ * hand while this waits, and the tag of a deleted published release can never be used for a release again.
+ */
+const whatToDo = (repo, sent) => `${sent ? "the publish request was sent, so the release may be public" : "this job sent no publish request, but if someone pressed Publish on the draft meanwhile, the release may be public"}. Look at https://github.com/${repo}/releases now. No entry for the tag: nothing to delete. Marked Draft: delete that entry (the tag stays) before re-running. Not marked Draft: it is published; leave it as it is and never delete it`;
+
 const lookupDraft = (repo, tag, gh, pause) => {
   for (let attempt = 0; attempt < LOOKUP_TRIES; attempt++) {
     const { releases, reason } = releasesForTag(repo, tag, gh);
     if (!reason && releases.length === 1) return { draft: releases[0] };
-    if (!reason && releases.length > 1) return { error: `${releases.length} releases now exist for ${tag}; leaving them as they are, nothing was made public` };
+    if (!reason && releases.length > 1) return { error: `${releases.length} releases now exist for ${tag}; they are left as they are` };
     if (attempt + 1 < LOOKUP_TRIES) pause(LOOKUP_PAUSE_MS);
   }
-  return { error: `the draft release for ${tag} could not be found after it was created; nothing was made public` };
+  return { error: `the draft release for ${tag} could not be found after it was created` };
 };
 
 /**
@@ -415,14 +428,14 @@ export async function publish({ repo, tag, dir, workflow, sourceDigest, changelo
   const notesFile = join(dir, "..", `release-notes-${tag}.md`);
   writeFileSync(notesFile, releaseNotes(tag, repo, workflow, section));
   const created = gh(["release", "create", tag, "--repo", repo, "--draft", "--verify-tag", "--title", tag, "--notes-file", notesFile, ...allNames(version).map((n) => join(dir, n))]);
-  if (created.status !== 0) return [`could not create the draft release ${tag}: ${(created.stderr || created.stdout).trim()}`];
+  const stuck = whatToDo(repo, false);
+  if (created.status !== 0) return [`could not create the draft release ${tag}: ${(created.stderr || created.stdout).trim()}`, stuck];
   console.log(`draft release for ${tag} created with ${allNames(version).length} files; checking it before it becomes public`);
 
   const found = lookupDraft(repo, tag, gh, pause);
-  if (found.error) return [found.error];
+  if (found.error) return [found.error, stuck];
   const draft = found.draft;
-  if (!Number.isInteger(draft.id)) return [`the draft release for ${tag} has no id; nothing was made public`];
-  const stuck = "the draft stays unpublished: delete it on the Releases page before re-running";
+  if (!Number.isInteger(draft.id)) return [`the draft release for ${tag} has no id`, stuck];
   const settled = await settleRelease(repo, draft.id, dir, version, gh, pause, { draft: true });
   if (settled.problems.length) return [...settled.problems, stuck];
   const moved = tagProblems(repo, tag, sourceDigest, gh);
@@ -437,7 +450,7 @@ export async function publish({ repo, tag, dir, workflow, sourceDigest, changelo
       `could not show that release ${tag} is public`,
       ...after.problems,
       ...(made.status !== 0 ? [`GitHub's answer to the publish request: ${(made.stderr || made.stdout).trim() || "none"}`] : []),
-      `the publish request was sent, so the release may be public. Look at https://github.com/${repo}/releases now. Marked Draft: delete that entry (the tag stays) before re-running. Not marked Draft: it is published; leave it as it is and never delete it`,
+      whatToDo(repo, true),
     ];
   }
   console.log(`release ${tag} is public with ${allNames(version).length} files: ${after.release.html_url}`);

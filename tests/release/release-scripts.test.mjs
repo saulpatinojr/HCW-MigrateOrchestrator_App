@@ -6,7 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { allNames, assembleProvenance, attestedNames, attestationChecks, builtNames, bundleVerifyCommand, expectedAssets, main, provenanceName, provenanceOnlyNames, provenanceProblems, readProvenance, verifyProvenanceFile, checkFiles, decodeJsonValues, publish, releaseProblems, releaseNotes, verifyAttestations, verifyCommand, verifyRelease, versionOfTag, PROVENANCE, SBOM } from "../../scripts/release-publish.mjs";
+import { allNames, assembleProvenance, attestedNames, attestationChecks, builtNames, bundleVerifyCommand, expectedAssets, main, provenanceName, provenanceOnlyNames, provenanceProblems, readProvenance, verifyProvenanceFile, checkFiles, decodeJsonValues, publish, realGh, releaseProblems, releaseNotes, verifyAttestations, verifyCommand, verifyRelease, versionOfTag, PROVENANCE, SBOM } from "../../scripts/release-publish.mjs";
 import { atLeast, changelogProblems, changelogSection, check, notOnBranch, setVersion, startChangelogSection, workflowParity } from "../../scripts/check-release-version.mjs";
 import { addComponent, assertBom, retitle } from "../../scripts/generate-sbom.mjs";
 
@@ -64,7 +64,7 @@ const COMMIT = "c".repeat(40);
 const TAG_OBJECT = "d".repeat(40);
 
 /** A fake GitHub: remembers the release, answers the calls release-publish.mjs makes, and records every call. */
-function fakeGh({ existing = [], corrupt = null, failCreate = false, failPatch = false, lostAnswer = false, staleAfter = 0, failAfter = false, shownTag = null, pointsAt = COMMIT, annotated = true, lagReads = 0, staleList = false } = {}) {
+function fakeGh({ existing = [], corrupt = null, failCreate = false, failPatch = false, lostAnswer = false, staleAfter = 0, failAfter = false, shownTag = null, pointsAt = COMMIT, annotated = true, lagReads = 0, staleList = false, byHand = false, second = false, hidden = false } = {}) {
   const calls = [];
   const state = { releases: [...existing], current: null, source: [], attestationFails: false, reads: 0 };
   const gh = (args) => {
@@ -82,7 +82,9 @@ function fakeGh({ existing = [], corrupt = null, failCreate = false, failPatch =
       if (corrupt?.nullDigest) assets = assets.map((x) => (x.name === corrupt.nullDigest ? { ...x, digest: null } : x));
       if (corrupt?.state) assets = assets.map((x) => (x.name === corrupt.state ? { ...x, state: "starter" } : x));
       state.current = { id: 7, tag_name: args[2], draft: true, html_url: "https://example.test/r", assets };
-      state.releases = [state.current];
+      state.releases = second ? [state.current, { id: 8, tag_name: args[2], draft: true, assets: [] }] : [state.current];
+      if (hidden) state.releases = [];
+      if (byHand) state.current.draft = false; // a person pressed Publish while the script waited
       return ok();
     }
     if (a === "api" && b === "--method") {
@@ -356,7 +358,7 @@ test("publish never makes the release public when the draft is wrong", async () 
     const { gh, calls } = fakeGh({ corrupt });
     const problems = await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, gh, noPause);
     assert.match(problems.join("\n"), expected);
-    assert.match(problems.at(-1), /draft stays unpublished/);
+    noRequestWasSent(problems);
     assert.equal(callsOf(calls, "api", "--method").length, 0, "no PATCH, so the release stays a draft");
   }
 });
@@ -366,7 +368,7 @@ test("publish: a draft asset with no sha256 digest is a problem, never a skipped
     const { gh, calls } = fakeGh({ corrupt: { nullDigest } });
     const problems = await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, gh, noPause);
     assert.ok(problems.some((p) => p.startsWith(`asset ${nullDigest} has no sha256 digest`)), problems.join("\n"));
-    assert.match(problems.at(-1), /draft stays unpublished/);
+    noRequestWasSent(problems);
     assert.equal(callsOf(calls, "api", "--method").length, 0, "never made public");
     assert.equal(calls.filter((c) => c[0] === "api" && /releases\/7$/.test(c[1])).length, 10, "re-read by id a bounded number of times, then stopped");
   }
@@ -390,19 +392,52 @@ test("publish: the draft is judged from GET /releases/{id}, retried while GitHub
   assert.equal(never.calls.filter((c) => c[0] === "api" && /releases\/7$/.test(c[1])).length, 10);
 });
 
+/** No message says that nothing is public, and only an entry marked Draft may be deleted. */
+function careful(said) {
+  assert.doesNotMatch(said, /unpublished|nothing was made public/);
+  assert.match(said, /the release may be public\. Look at https:\/\/github\.com\/owner\/repo\/releases now\..* Marked Draft: delete that entry/);
+  assert.match(said, /Not marked Draft: it is published; leave it as it is and never delete it/);
+}
 /** After the publish request the release may be public: no message may say it is not, or tell to delete it. */
 function saidWithCare(problems) {
-  const said = problems.join("\n");
   assert.match(problems[0], /could not show that release v1\.2\.3 is public/);
-  assert.doesNotMatch(said, /stays unpublished|nothing was made public/);
-  assert.match(said, /the release may be public\. Look at https:\/\/github\.com\/owner\/repo\/releases now\. Marked Draft: delete that entry/);
-  assert.match(said, /Not marked Draft: it is published; leave it as it is and never delete it/);
+  assert.match(problems.at(-1), /^the publish request was sent, so /);
+  careful(problems.join("\n"));
+}
+/** Before our own publish request: say so, with the same care. */
+function noRequestWasSent(problems) {
+  assert.match(problems.at(-1), /^this job sent no publish request, but if someone pressed Publish/);
+  careful(problems.join("\n"));
 }
 const publishWith = async (options) => {
   const fake = fakeGh(options);
   const problems = await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, fake.gh, noPause);
   return { problems, ...fake, reads: fake.calls.filter((c) => c[0] === "api" && /releases\/7$/.test(c[1])).length };
 };
+
+test("publish: a draft that someone published by hand while the script waited is never called unpublished, and never to be deleted", async () => {
+  const cases = [
+    [{ byHand: true }, /the release is public, expected it to be a draft/],
+    [{ byHand: true, pointsAt: "e".repeat(40) }, /the release is public/],
+    [{ byHand: true, second: true }, /2 releases now exist for v1\.2\.3; they are left as they are/],
+    [{ byHand: true, hidden: true }, /could not be found after it was created/],
+    [{ failCreate: true }, /could not create the draft release/],
+  ];
+  for (const [options, expected] of cases) {
+    const { problems, calls } = await publishWith(options);
+    assert.match(problems.join("\n"), expected);
+    noRequestWasSent(problems);
+    assert.equal(callsOf(calls, "api", "--method").length, 0);
+  }
+});
+
+test("a gh call that hangs is cut off after 300 seconds and counts as a lost answer", () => {
+  const seen = [];
+  const hung = realGh(["api", "x"], (_command, _args, options) => { seen.push(options.timeout); return { status: null, stdout: "", stderr: "", error: Object.assign(new Error("spawnSync gh ETIMEDOUT"), { code: "ETIMEDOUT" }) }; });
+  assert.deepEqual([seen, hung.status, hung.stderr], [[300_000], 1, "gh api did not answer within 300 seconds"]);
+  assert.match(realGh(["api"], () => ({ status: null, error: new Error("spawnSync gh ENOENT") })).stderr, /gh could not be run: .*ENOENT/);
+  assert.deepEqual(realGh(["api"], () => ({ status: 0, stdout: "yes", stderr: "" })), ok("yes"));
+});
 
 test("publish: an answer lost after GitHub published, and a read that is a moment old, are a success", async () => {
   const lost = await publishWith({ lostAnswer: true });
@@ -433,7 +468,7 @@ test("publish: a release for another tag, or a tag that no longer points at the 
   ]) {
     const { problems, calls } = await publishWith(options);
     assert.match(problems.join("\n"), expected);
-    assert.match(problems.at(-1), /draft stays unpublished/);
+    noRequestWasSent(problems);
     assert.equal(callsOf(calls, "api", "--method").length, 0);
   }
 });
