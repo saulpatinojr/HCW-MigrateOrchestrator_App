@@ -327,8 +327,14 @@ jobs:
           node scripts/release-publish.mjs verify-provenance --dir release-files --version "$VERSION" --repo "$GH_REPO" \
             --workflow .github/workflows/release-cli.yml --source-ref "$SOURCE_REF" --source-digest "$SOURCE_DIGEST"
       - name: Create the release as a draft, check it holds exactly the expected files, then make it public
-        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "${{ github.ref_name }}" }
-        run: node scripts/release-publish.mjs publish --repo "$GH_REPO" --tag "$TAG" --dir release-files --workflow .github/workflows/release-cli.yml
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          GH_REPO: "${{ github.repository }}"
+          TAG: "${{ github.ref_name }}"
+          SOURCE_DIGEST: "${{ github.sha }}"
+        run: |
+          node scripts/release-publish.mjs publish --repo "$GH_REPO" --tag "$TAG" --dir release-files \
+            --workflow .github/workflows/release-cli.yml --source-digest "$SOURCE_DIGEST"
 
   post-release:
     needs: [check, release]

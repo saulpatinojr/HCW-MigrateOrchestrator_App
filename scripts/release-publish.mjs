@@ -19,10 +19,13 @@
  *   verify-provenance     `gh attestation verify --bundle` each of the ten files against that file alone, with the same
  *                         strict flags, after checking the file's content.
  *   publish               create the GitHub Release as a DRAFT with every file, check that the draft holds exactly those
- *                         files (names, upload state and the sha256 GitHub reports), and only then make it public. A
+ *                         files (names, upload state and the sha256 GitHub reports) and that the tag still points at the
+ *                         commit that was built (`--source-digest`), and only then make it public. A
  *                         release that already exists for the tag (draft or public) is never touched and no file is ever
  *                         replaced. Until the last step succeeds nobody but the repository's writers can see a release, so
- *                         a failure never leaves a public, half-filled release next to the permanent tag.
+ *                         a failure never leaves a public, half-filled release next to the permanent tag. Once the publish
+ *                         request was sent the release may be public whatever the answer was, so it is read again (bounded),
+ *                         and no message then says it is unpublished or advises deleting a published release.
  *   verify-release        after publication: download the public release, check it holds exactly those files with the
  *                         digests GitHub reports, and verify the attestations of what was downloaded, from GitHub's store
  *                         and from the downloaded provenance file. The workflow then
@@ -284,6 +287,7 @@ export function releasesForTag(repo, tag, gh = realGh) {
 /** What is wrong with a release that should hold exactly the expected files and be (or not be) a draft. */
 export async function releaseProblems(release, dir, version, { draft }) {
   const problems = [];
+  if (release.tag_name !== `v${version}`) problems.push(`the release is for ${JSON.stringify(release.tag_name)}, expected "v${version}"`);
   if (Boolean(release.draft) !== draft) problems.push(`the release is ${draft ? "public" : "still a draft"}, expected it to be ${draft ? "a draft" : "public"}`);
   const expected = allNames(version);
   const assets = new Map((release.assets ?? []).filter((a) => a && typeof a === "object").map((a) => [a.name, a]));
@@ -351,11 +355,12 @@ const lookupDraft = (repo, tag, gh, pause) => {
 };
 
 /**
- * Re-read the draft BY ID (the list answer is not trusted for its assets: it can lag behind the upload) until every
- * expected asset is uploaded with a sha256 that equals the attested file, with a bounded retry.
+ * Re-read the release BY ID (the list answer is not trusted for its assets: it can lag behind the upload) until every
+ * expected asset is uploaded with a sha256 that equals the attested file and it is (or is no longer) a draft, with a
+ * bounded retry.
  * Returns { release, problems }; `problems` is empty only when the by-id answer is complete and correct.
  */
-export async function settleDraft(repo, id, dir, version, gh, pause) {
+export async function settleRelease(repo, id, dir, version, gh, pause, { draft }) {
   let problems = [];
   let release = null;
   for (let attempt = 0; attempt < LOOKUP_TRIES; attempt++) {
@@ -364,17 +369,32 @@ export async function settleDraft(repo, id, dir, version, gh, pause) {
     try { value = read.status === 0 ? JSON.parse(read.stdout) : null; } catch { value = null; }
     if (value && typeof value === "object") {
       release = value;
-      problems = await releaseProblems(value, dir, version, { draft: true });
+      problems = await releaseProblems(value, dir, version, { draft });
       if (!problems.length) return { release, problems };
     } else {
-      problems = [`could not read draft release ${id}: ${(read.stderr || read.stdout || "no answer").trim()}`];
+      problems = [`could not read release ${id}: ${(read.stderr || read.stdout || "no answer").trim()}`];
     }
     if (attempt + 1 < LOOKUP_TRIES) pause(LOOKUP_PAUSE_MS);
   }
   return { release, problems };
 }
 
-export async function publish({ repo, tag, dir, workflow, changelog = "CHANGELOG.md" }, gh = realGh, pause = sleepMs) {
+/** Why `tag` cannot be shown to point at `commit`; empty when it does. An annotated tag is followed to its commit. */
+export function tagProblems(repo, tag, commit, gh) {
+  let path = `repos/${repo}/git/ref/tags/${tag}`;
+  let target = null;
+  let read = null;
+  for (let step = 0; step < 2; step++) {
+    read = gh(["api", path]);
+    try { target = read.status === 0 ? JSON.parse(read.stdout).object : null; } catch { target = null; }
+    if (target?.type !== "tag") break;
+    path = `repos/${repo}/git/tags/${target.sha}`;
+  }
+  if (target?.type !== "commit") return [`could not read the commit of the tag ${tag}: ${(read.stderr || "the answer is not a commit").trim()}`];
+  return target.sha === commit ? [] : [`the tag ${tag} now points at ${target.sha}, not at ${commit}, which was built`];
+}
+
+export async function publish({ repo, tag, dir, workflow, sourceDigest, changelog = "CHANGELOG.md" }, gh = realGh, pause = sleepMs) {
   const version = versionOfTag(tag);
   const files = checkFiles(dir, version);
   if (files.length) return [...files, "nothing was published"];
@@ -387,7 +407,9 @@ export async function publish({ repo, tag, dir, workflow, changelog = "CHANGELOG
   const { releases, reason } = releasesForTag(repo, tag, gh);
   if (reason) return [reason];
   if (releases.length) {
-    return [`${tag} already has ${releases.every((r) => r.draft) ? "a draft" : "a public release"}. Nothing was changed: a file is never replaced. Delete that release on the Releases page (the tag stays), then re-run the failed jobs, or ship the next version`];
+    return releases.every((r) => r.draft)
+      ? [`${tag} already has a draft. Nothing was changed: a file is never replaced. Delete that draft on the Releases page (the tag stays), then re-run the failed jobs, or ship the next version`]
+      : [`${tag} already has a public release. Nothing was changed: a file is never replaced. Leave it as it is; if it holds its ${allNames(version).length} files there is nothing left to do here, otherwise ship the next version`];
   }
 
   const notesFile = join(dir, "..", `release-notes-${tag}.md`);
@@ -401,19 +423,24 @@ export async function publish({ repo, tag, dir, workflow, changelog = "CHANGELOG
   const draft = found.draft;
   if (!Number.isInteger(draft.id)) return [`the draft release for ${tag} has no id; nothing was made public`];
   const stuck = "the draft stays unpublished: delete it on the Releases page before re-running";
-  const settled = await settleDraft(repo, draft.id, dir, version, gh, pause);
+  const settled = await settleRelease(repo, draft.id, dir, version, gh, pause, { draft: true });
   if (settled.problems.length) return [...settled.problems, stuck];
+  const moved = tagProblems(repo, tag, sourceDigest, gh);
+  if (moved.length) return [...moved, stuck];
 
   const made = gh(["api", "--method", "PATCH", `repos/${repo}/releases/${draft.id}`, "-F", "draft=false"]);
-  if (made.status !== 0) return [`could not make release ${tag} public: ${(made.stderr || made.stdout).trim()}`, stuck];
-  const read = gh(["api", `repos/${repo}/releases/${draft.id}`]);
-  let final = null;
-  try { final = read.status === 0 ? JSON.parse(read.stdout) : null; } catch { final = null; }
-  if (!final || typeof final !== "object") return [`could not read release ${tag} back; the publish request was sent, so check the release page`];
-  const after = await releaseProblems(final, dir, version, { draft: false });
-  if (final.tag_name !== tag) after.push(`the public release is for ${JSON.stringify(final.tag_name)}, expected ${JSON.stringify(tag)}`);
-  if (after.length) return [...after, "the release was made public but does not match: check the release page now"];
-  console.log(`release ${tag} is public with ${allNames(version).length} files: ${final.html_url}`);
+  // The answer can be lost after GitHub acted on the request, and a read can be a moment old. So what counts is what the
+  // release says within the same bounded wait, and from here on nothing may say that the release is unpublished.
+  const after = await settleRelease(repo, draft.id, dir, version, gh, pause, { draft: false });
+  if (after.problems.length) {
+    return [
+      `could not show that release ${tag} is public`,
+      ...after.problems,
+      ...(made.status !== 0 ? [`GitHub's answer to the publish request: ${(made.stderr || made.stdout).trim() || "none"}`] : []),
+      `the publish request was sent, so the release may be public. Look at https://github.com/${repo}/releases now. Marked Draft: delete that entry (the tag stays) before re-running. Not marked Draft: it is published; leave it as it is and never delete it`,
+    ];
+  }
+  console.log(`release ${tag} is public with ${allNames(version).length} files: ${after.release.html_url}`);
   return [];
 }
 
@@ -455,7 +482,7 @@ export async function main(argv) {
   else if (args.command === "verify-attestations") { need(args, "dir", "version", "repo", "workflow", "sourceRef", "sourceDigest"); problems = verifyAttestations(args); }
   else if (args.command === "verify-provenance") { need(args, "dir", "version", "repo", "workflow", "sourceRef", "sourceDigest"); problems = await verifyProvenanceFile(args); }
   else if (args.command === "assemble-provenance") { need(args, "bundles", "dir", "version"); problems = await assembleProvenance(args); }
-  else if (args.command === "publish") { need(args, "dir", "tag", "repo", "workflow"); problems = await publish(args); }
+  else if (args.command === "publish") { need(args, "dir", "tag", "repo", "workflow", "sourceDigest"); problems = await publish(args); }
   else if (args.command === "verify-release") { need(args, "out", "tag", "repo", "workflow", "sourceRef", "sourceDigest"); problems = await verifyRelease(args); }
   else throw new Error("usage: release-publish.mjs check-files|verify-attestations|assemble-provenance|verify-provenance|publish|verify-release --option value ...");
   const github = process.env.GITHUB_ACTIONS === "true";
