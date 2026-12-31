@@ -105,9 +105,14 @@ test("release-cli: exactly one job creates the release, as a draft, through the 
   assert.deepEqual(touching, ["release"]);
   const script = readFileSync("scripts/release-publish.mjs", "utf8");
   const create = script.indexOf('"release", "create"');
-  const verifyDraft = script.indexOf("await settleDraft(repo, draft.id");
+  const verifyDraft = script.indexOf("await settleRelease(repo, draft.id");
   const patch = script.indexOf('"PATCH"');
   assert.ok(create > 0 && create < verifyDraft && verifyDraft < patch, "create, then check the draft, then make it public, in that order");
+  const tagCheck = script.indexOf("tagProblems(repo, tag, sourceDigest, gh)");
+  assert.ok(verifyDraft < tagCheck && tagCheck < patch, "the tag is checked just before the release is made public");
+  const step = steps(jobs(body).release).find((s) => /release-publish\.mjs publish /.test(s));
+  assert.match(step, /SOURCE_DIGEST: "\$\{\{ github\.sha \}\}"/);
+  assert.match(step, /--source-digest "\$SOURCE_DIGEST"/);
   assert.match(script, /"--draft", "--verify-tag"/);
   assert.doesNotMatch(script, /--clobber|"upload"|"delete"/, "no replacing, no deleting");
 });

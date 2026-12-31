@@ -233,6 +233,21 @@ so the button goes away by itself on 2027-01-20 for `v0.4.4` and on 2027-01-28 f
 | `publish-images` failed before the `vX.Y.Z` image tag was given (the build, the base-image check, the scan or the attestation) | It builds a new image and finishes. | If the cause was outside the repository (an outage), press **Re-run failed jobs**. Docker Hub keeps the first image as a digest that no tag points at; nothing uses it. If the cause is in the code or a workflow, a re-run cannot pick up a fix, because it runs the tagged commit: release the next patch version. |
 | `publish-images` failed after the `vX.Y.Z` image tag was given | It stops: the version is published. | Nothing: the image is out, scanned and attested. Only the extra `sha-<commit>` tag, the move of `latest`, or the run's summary can be missing; the digest is on the Tags page. |
 | The `release` job of `release-cli` failed and left a draft | It stops and says the tag already has a draft. | The job's message says what to do: delete that draft on the [Releases page](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases) (the tag stays), then press **Re-run failed jobs**, or release the next version. |
+| The `release` job of `release-cli` failed with another message, timed out or was cancelled (it may then leave no message) | If the release is public, it stops and says so. If it is still a draft, it stops and says that. | Look at the [Releases page](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases). Marked **Draft**: delete that entry (the tag stays) and press **Re-run failed jobs**. Not marked Draft: it is published, by the job or by a person, so leave it and never delete it, and check it with the commands below the table: GitHub locks a published release here, and [the tag of a deleted one cannot be used for a release again](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases). |
+
+**Checking a public release by hand.** Use this when the release is public but the `release` job did not finish, because
+the check after it (the `post-release` job) then did not run. **Re-run failed jobs** does not start it either: the
+`release` job stops at a release that exists. These lines only read; they work in PowerShell and in bash, from a clone of
+this repository on `main` with `npm ci` done. Put the version in place of `0.5.0`:
+
+```bash
+git fetch --tags origin
+node scripts/release-publish.mjs verify-release --repo saulpatinojr/HCW-MigrateOrchestrator_App --tag v0.5.0 --out released --workflow .github/workflows/release-cli.yml --source-ref refs/tags/v0.5.0 --source-digest "$(git rev-parse 'v0.5.0^{commit}')"
+npm run packages:verify -- --tarballs released --version 0.5.0
+```
+
+They worked when neither prints a line that starts with `error`. Then delete the folder `released`. If one fails, leave the
+release as it is and release the next patch version.
 
 "Release the next patch version" means the usual release with the last number raised by one (0.5.1 after 0.5.0): a tag
 cannot be moved or used twice. Do not delete a tag on Docker Hub, or a file from a release, to make a re-run pass:

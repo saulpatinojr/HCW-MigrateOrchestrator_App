@@ -6,7 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { allNames, assembleProvenance, attestedNames, attestationChecks, builtNames, bundleVerifyCommand, expectedAssets, main, provenanceName, provenanceOnlyNames, provenanceProblems, readProvenance, verifyProvenanceFile, checkFiles, decodeJsonValues, publish, releaseProblems, releaseNotes, verifyAttestations, verifyCommand, verifyRelease, versionOfTag, PROVENANCE, SBOM } from "../../scripts/release-publish.mjs";
+import { allNames, assembleProvenance, attestedNames, attestationChecks, builtNames, bundleVerifyCommand, expectedAssets, main, provenanceName, provenanceOnlyNames, provenanceProblems, readProvenance, verifyProvenanceFile, checkFiles, decodeJsonValues, publish, realGh, releaseProblems, releaseNotes, verifyAttestations, verifyCommand, verifyRelease, versionOfTag, PROVENANCE, SBOM } from "../../scripts/release-publish.mjs";
 import { atLeast, changelogProblems, changelogSection, check, notOnBranch, setVersion, startChangelogSection, workflowParity } from "../../scripts/check-release-version.mjs";
 import { addComponent, assertBom, retitle } from "../../scripts/generate-sbom.mjs";
 
@@ -60,8 +60,11 @@ function savedBundles(lines) {
   return root;
 }
 
+const COMMIT = "c".repeat(40);
+const TAG_OBJECT = "d".repeat(40);
+
 /** A fake GitHub: remembers the release, answers the calls release-publish.mjs makes, and records every call. */
-function fakeGh({ existing = [], corrupt = null, failCreate = false, failPatch = false, lagReads = 0, staleList = false } = {}) {
+function fakeGh({ existing = [], corrupt = null, failCreate = false, failPatch = false, lostAnswer = false, staleAfter = 0, failAfter = false, shownTag = null, pointsAt = COMMIT, annotated = true, lagReads = 0, staleList = false, byHand = false, second = false, hidden = false } = {}) {
   const calls = [];
   const state = { releases: [...existing], current: null, source: [], attestationFails: false, reads: 0 };
   const gh = (args) => {
@@ -79,21 +82,28 @@ function fakeGh({ existing = [], corrupt = null, failCreate = false, failPatch =
       if (corrupt?.nullDigest) assets = assets.map((x) => (x.name === corrupt.nullDigest ? { ...x, digest: null } : x));
       if (corrupt?.state) assets = assets.map((x) => (x.name === corrupt.state ? { ...x, state: "starter" } : x));
       state.current = { id: 7, tag_name: args[2], draft: true, html_url: "https://example.test/r", assets };
-      state.releases = [state.current];
+      state.releases = second ? [state.current, { id: 8, tag_name: args[2], draft: true, assets: [] }] : [state.current];
+      if (hidden) state.releases = [];
+      if (byHand) state.current.draft = false; // a person pressed Publish while the script waited
       return ok();
     }
     if (a === "api" && b === "--method") {
       if (failPatch) return bad("HTTP 500");
       state.current.draft = false;
-      return ok();
+      return lostAnswer ? bad("HTTP 502") : ok();
     }
+    // the tag: an object of its own that names the commit (annotated), or the commit itself
+    if (a === "api" && b === `repos/${REPO}/git/ref/tags/${TAG}`) return pointsAt ? ok(JSON.stringify({ object: annotated ? { type: "tag", sha: TAG_OBJECT } : { type: "commit", sha: pointsAt } })) : bad("gh: Not Found (HTTP 404)");
+    if (a === "api" && b === `repos/${REPO}/git/tags/${TAG_OBJECT}`) return ok(JSON.stringify({ object: { type: "commit", sha: pointsAt } }));
     if (a === "api" && /releases\/7$/.test(b)) {
       state.reads++;
       if (state.current.draft && state.reads <= lagReads) {
         // GitHub still processing the uploads: assets not yet "uploaded", digests not yet known
         return ok(JSON.stringify({ ...state.current, assets: state.current.assets.map((x) => ({ ...x, state: "starter", digest: null })) }));
       }
-      return ok(JSON.stringify(state.current));
+      if (!state.current.draft && failAfter) return bad("HTTP 502");
+      if (!state.current.draft && staleAfter > 0) { staleAfter--; return ok(JSON.stringify({ ...state.current, draft: true })); }
+      return ok(JSON.stringify({ ...state.current, tag_name: shownTag ?? state.current.tag_name }));
     }
     if (a === "release" && b === "download") {
       const out = args[args.indexOf("--dir") + 1];
@@ -308,9 +318,9 @@ test("a failed attestation check is retried, then reported with the file, the pr
 test("publish: draft first, every file attached, checked, and only then made public", async () => {
   const dir = releaseDir();
   const { gh, calls } = fakeGh();
-  assert.deepEqual(await publish({ repo: REPO, tag: TAG, dir, workflow: WORKFLOW, changelog: changelogFile() }, gh, noPause), []);
-  const order = calls.map((c) => (c[0] === "release" ? `release ${c[1]}` : c[1] === "--method" ? "publish" : c[1] === "--paginate" ? "list" : "read"));
-  assert.deepEqual(order, ["list", "release create", "list", "read", "publish", "read"], "the draft is re-read by id before it is made public");
+  assert.deepEqual(await publish({ repo: REPO, tag: TAG, dir, workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, gh, noPause), []);
+  const order = calls.map((c) => (c[0] === "release" ? `release ${c[1]}` : c[1] === "--method" ? "publish" : c[1] === "--paginate" ? "list" : /\/git\//.test(c[1]) ? "tag" : "read"));
+  assert.deepEqual(order, ["list", "release create", "list", "read", "tag", "tag", "publish", "read"], "the draft is re-read by id before it is made public");
   const create = callsOf(calls, "release", "create")[0];
   for (const flag of ["--draft", "--verify-tag", "--notes-file"]) assert.ok(create.includes(flag), flag);
   assert.ok(!create.includes("--generate-notes"), "one source of notes, no flag combination to get wrong on a real tag");
@@ -326,8 +336,9 @@ test("publish refuses a release that already exists (draft or public) and change
   for (const draft of [true, false]) {
     const dir = releaseDir();
     const { gh, calls } = fakeGh({ existing: [{ id: 3, tag_name: TAG, draft, assets: [] }] });
-    const problems = await publish({ repo: REPO, tag: TAG, dir, workflow: WORKFLOW, changelog: changelogFile() }, gh, noPause);
+    const problems = await publish({ repo: REPO, tag: TAG, dir, workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, gh, noPause);
     assert.match(problems[0], new RegExp(`already has ${draft ? "a draft" : "a public release"}.*never replaced`));
+    assert.equal(/delete/i.test(problems[0]), draft, "only a draft may be deleted, never a published release");
     assert.equal(callsOf(calls, "release", "create").length, 0);
     assert.equal(callsOf(calls, "api", "--method").length, 0);
   }
@@ -345,9 +356,9 @@ test("publish never makes the release public when the draft is wrong", async () 
   ];
   for (const [corrupt, expected] of cases) {
     const { gh, calls } = fakeGh({ corrupt });
-    const problems = await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, changelog: changelogFile() }, gh, noPause);
+    const problems = await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, gh, noPause);
     assert.match(problems.join("\n"), expected);
-    assert.match(problems.at(-1), /draft stays unpublished/);
+    noRequestWasSent(problems);
     assert.equal(callsOf(calls, "api", "--method").length, 0, "no PATCH, so the release stays a draft");
   }
 });
@@ -355,9 +366,9 @@ test("publish never makes the release public when the draft is wrong", async () 
 test("publish: a draft asset with no sha256 digest is a problem, never a skipped check (review F2)", async () => {
   for (const nullDigest of ["amo-linux-x64", "hybridcloudworks-migration-ui-1.2.3.tgz"]) {
     const { gh, calls } = fakeGh({ corrupt: { nullDigest } });
-    const problems = await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, changelog: changelogFile() }, gh, noPause);
+    const problems = await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, gh, noPause);
     assert.ok(problems.some((p) => p.startsWith(`asset ${nullDigest} has no sha256 digest`)), problems.join("\n"));
-    assert.match(problems.at(-1), /draft stays unpublished/);
+    noRequestWasSent(problems);
     assert.equal(callsOf(calls, "api", "--method").length, 0, "never made public");
     assert.equal(calls.filter((c) => c[0] === "api" && /releases\/7$/.test(c[1])).length, 10, "re-read by id a bounded number of times, then stopped");
   }
@@ -369,27 +380,108 @@ test("publish: a draft asset with no sha256 digest is a problem, never a skipped
 test("publish: the draft is judged from GET /releases/{id}, retried while GitHub is still processing, not from the list (review F2)", async () => {
   // the list lags (it shows the draft without assets) and the first by-id reads show assets not yet uploaded, no digests
   const { gh, calls } = fakeGh({ lagReads: 3, staleList: true });
-  assert.deepEqual(await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, changelog: changelogFile() }, gh, noPause), []);
+  assert.deepEqual(await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, gh, noPause), []);
   const byId = calls.filter((c) => c[0] === "api" && /releases\/7$/.test(c[1]));
   assert.equal(byId.length, 3 + 1 + 1, "three lagging reads, one good read, then the read-back after publishing");
   assert.equal(callsOf(calls, "api", "--method").length, 1);
   // the same lag that never ends is bounded and never publishes
   const never = fakeGh({ lagReads: 1000, staleList: true });
-  const problems = await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, changelog: changelogFile() }, never.gh, noPause);
+  const problems = await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, never.gh, noPause);
   assert.match(problems.join("\n"), /in state "starter"/);
   assert.equal(callsOf(never.calls, "api", "--method").length, 0);
   assert.equal(never.calls.filter((c) => c[0] === "api" && /releases\/7$/.test(c[1])).length, 10);
 });
 
+/** No message says that nothing is public, and only an entry marked Draft may be deleted. */
+function careful(said) {
+  assert.doesNotMatch(said, /unpublished|nothing was made public/);
+  assert.match(said, /the release may be public\. Look at https:\/\/github\.com\/owner\/repo\/releases now\..* Marked Draft: delete that entry/);
+  assert.match(said, /Not marked Draft: it is published; leave it as it is and never delete it/);
+}
+/** After the publish request the release may be public: no message may say it is not, or tell to delete it. */
+function saidWithCare(problems) {
+  assert.match(problems[0], /could not show that release v1\.2\.3 is public/);
+  assert.match(problems.at(-1), /^the publish request was sent, so /);
+  careful(problems.join("\n"));
+}
+/** Before our own publish request: say so, with the same care. */
+function noRequestWasSent(problems) {
+  assert.match(problems.at(-1), /^this job sent no publish request, but if someone pressed Publish/);
+  careful(problems.join("\n"));
+}
+const publishWith = async (options) => {
+  const fake = fakeGh(options);
+  const problems = await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, fake.gh, noPause);
+  return { problems, ...fake, reads: fake.calls.filter((c) => c[0] === "api" && /releases\/7$/.test(c[1])).length };
+};
+
+test("publish: a draft that someone published by hand while the script waited is never called unpublished, and never to be deleted", async () => {
+  const cases = [
+    [{ byHand: true }, /the release is public, expected it to be a draft/],
+    [{ byHand: true, pointsAt: "e".repeat(40) }, /the release is public/],
+    [{ byHand: true, second: true }, /2 releases now exist for v1\.2\.3; they are left as they are/],
+    [{ byHand: true, hidden: true }, /could not be found after it was created/],
+    [{ failCreate: true }, /could not create the draft release/],
+  ];
+  for (const [options, expected] of cases) {
+    const { problems, calls } = await publishWith(options);
+    assert.match(problems.join("\n"), expected);
+    noRequestWasSent(problems);
+    assert.equal(callsOf(calls, "api", "--method").length, 0);
+  }
+});
+
+test("a gh call that hangs is cut off after 300 seconds and counts as a lost answer", () => {
+  const seen = [];
+  const hung = realGh(["api", "x"], (_command, _args, options) => { seen.push(options.timeout); return { status: null, stdout: "", stderr: "", error: Object.assign(new Error("spawnSync gh ETIMEDOUT"), { code: "ETIMEDOUT" }) }; });
+  assert.deepEqual([seen, hung.status, hung.stderr], [[300_000], 1, "gh api did not answer within 300 seconds"]);
+  assert.match(realGh(["api"], () => ({ status: null, error: new Error("spawnSync gh ENOENT") })).stderr, /gh could not be run: .*ENOENT/);
+  assert.deepEqual(realGh(["api"], () => ({ status: 0, stdout: "yes", stderr: "" })), ok("yes"));
+});
+
+test("publish: an answer lost after GitHub published, and a read that is a moment old, are a success", async () => {
+  const lost = await publishWith({ lostAnswer: true });
+  assert.deepEqual(lost.problems, []);
+  assert.equal(callsOf(lost.calls, "api", "--method").length, 1, "the request is sent once");
+  const stale = await publishWith({ staleAfter: 3 });
+  assert.deepEqual(stale.problems, []);
+  assert.equal(stale.reads, 1 + 3 + 1, "one read of the draft, three old answers, one that shows it is public");
+});
+
+test("publish: a release that cannot be shown to be public is never called unpublished, and never to be deleted", async () => {
+  for (const [options, expected] of [[{ staleAfter: 1000 }, /still a draft/], [{ failAfter: true }, /could not read release 7: HTTP 502/]]) {
+    const { problems, state, reads } = await publishWith(options);
+    saidWithCare(problems);
+    assert.match(problems.join("\n"), expected);
+    assert.equal(state.current.draft, false, "it is in fact public");
+    assert.equal(reads, 1 + 10, "bounded");
+  }
+});
+
+test("publish: a release for another tag, or a tag that no longer points at the built commit, is never made public", async () => {
+  assert.deepEqual((await publishWith({ annotated: false })).problems, [], "a tag without an object of its own is followed too");
+  for (const [options, expected] of [
+    [{ shownTag: "v9.9.9" }, /the release is for "v9\.9\.9", expected "v1\.2\.3"/],
+    [{ pointsAt: "e".repeat(40) }, /the tag v1\.2\.3 now points at e{40}, not at c{40}/],
+    [{ pointsAt: "e".repeat(40), annotated: false }, /the tag v1\.2\.3 now points at e{40}, not at c{40}/],
+    [{ pointsAt: null }, /could not read the commit of the tag v1\.2\.3: gh: Not Found \(HTTP 404\)/],
+  ]) {
+    const { problems, calls } = await publishWith(options);
+    assert.match(problems.join("\n"), expected);
+    noRequestWasSent(problems);
+    assert.equal(callsOf(calls, "api", "--method").length, 0);
+  }
+});
+
 test("publish reports a failed create, a failed publish and incomplete input without publishing", async () => {
   const dir = releaseDir();
-  assert.match((await publish({ repo: REPO, tag: TAG, dir, workflow: WORKFLOW, changelog: changelogFile() }, fakeGh({ failCreate: true }).gh, noPause))[0], /could not create the draft release/);
-  const patchFail = await publish({ repo: REPO, tag: TAG, dir, workflow: WORKFLOW, changelog: changelogFile() }, fakeGh({ failPatch: true }).gh, noPause);
-  assert.match(patchFail[0], /could not make release v1\.2\.3 public/);
-  assert.match(patchFail[1], /draft stays unpublished/);
+  assert.match((await publish({ repo: REPO, tag: TAG, dir, workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, fakeGh({ failCreate: true }).gh, noPause))[0], /could not create the draft release/);
+  const patchFail = await publish({ repo: REPO, tag: TAG, dir, workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, fakeGh({ failPatch: true }).gh, noPause);
+  assert.match(patchFail.join("\n"), /GitHub's answer to the publish request: HTTP 500/);
+  saidWithCare(patchFail);
   rmSync(join(dir, "amo-windows-x64.exe"));
   const { gh, calls } = fakeGh();
-  const missing = await publish({ repo: REPO, tag: TAG, dir, workflow: WORKFLOW, changelog: changelogFile() }, gh, noPause);
+  const missing = await publish({ repo: REPO, tag: TAG, dir, workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, gh, noPause);
   assert.match(missing.join("\n"), /amo-windows-x64\.exe is missing[\s\S]*nothing was published/);
   assert.equal(calls.length, 0, "no call to GitHub at all");
 });
@@ -408,7 +500,7 @@ test("publish refuses, before any call to GitHub, a release without its provenan
     const dir = releaseDir();
     spoil(dir);
     const { gh, calls } = fakeGh();
-    const problems = await publish({ repo: REPO, tag: TAG, dir, workflow: WORKFLOW, changelog: changelogFile() }, gh, noPause);
+    const problems = await publish({ repo: REPO, tag: TAG, dir, workflow: WORKFLOW, sourceDigest: COMMIT, changelog: changelogFile() }, gh, noPause);
     assert.match(problems.join("\n"), expected);
     assert.equal(problems.at(-1), "nothing was published");
     assert.equal(calls.length, 0, "no call to GitHub at all");
@@ -462,7 +554,7 @@ test("publish refuses a release whose CHANGELOG has no section or no summary for
     const f = join(scratch(), "CHANGELOG.md");
     writeFileSync(f, text);
     const never = fakeGh();
-    const problems = await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, changelog: f }, never.gh, noPause);
+    const problems = await publish({ repo: REPO, tag: TAG, dir: releaseDir(), workflow: WORKFLOW, sourceDigest: COMMIT, changelog: f }, never.gh, noPause);
     assert.match(problems.join("\n"), /no section with a summary for 1\.2\.3/);
     assert.ok(problems.includes("nothing was published"));
     assert.equal(never.calls.length, 0, "gh was never called");
